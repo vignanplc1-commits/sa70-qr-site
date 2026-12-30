@@ -68,7 +68,7 @@ Edit the files in GitHub, or upload new ones. Render redeploys within about a mi
   - save as PDF, through the phone's print function with every section unfolded
   - share or copy the link
 - **History on this phone:**
-  - every scanned report is saved in the browser (localStorage key `vignanplc.history.v1`), one entry per machine: model + CPU ID, or model + serial for links older than version 4
+  - every scanned report is saved in the browser (localStorage key `vignanplc.history.v2`), one entry per machine: model + CPU ID, or model + serial for links older than version 4
   - overlapping days are merged, so a scan every few weeks builds months of history
   - shows month-by-month shots per day and kWh per 1,000 shots, and this month against last month
   - "Forget this machine" deletes one machine's history
@@ -78,20 +78,26 @@ Edit the files in GitHub, or upload new ones. Render redeploys within about a mi
   - on iPhone, Safari clears saved data if the site isn't opened for 7 days of use, so the page suggests scanning weekly or keeping a backup
 - **Nothing leaves the phone.** The site's security headers (CSP) stop the page from contacting any server.
 
-## Link format (version 4)
+## Link format (version 5)
 
 - **Text:** `https://q.vignanplc.in/S#` followed by digits.
 - **Layout in the QR code:** the 25-character prefix is a byte segment and the digits are a numeric segment, in a version 20-L QR code (97 × 97 modules).
 - **Encoding:** the payload bytes are XORed with a key stream, then every 2 bytes become 5 digits and a last single byte becomes 3 digits. The key stream is `x = x * 1103515245 + 12345` starting from `x = 0x5A17C3E9`, and the key is bits 16–23 of `x`. This scrambling only makes the QR pattern look random so cameras read it reliably; it is not encryption.
-- **Payload, 706 bytes:**
-  - bytes 0–317: version 2 data (header, 30 days × 3 shifts, first-hour figures, best hour, best stretch, the current shift hour by hour, and the shift A start hour)
-  - bytes 318–677: hourly levels, 30 days × 24 hours, two per byte with the earlier hour in the low nibble. 0 means no shots; 1–15 means shots × 15 / benchmark.
-  - bytes 678–705: identity
-    - CPU ID: 4 bytes, little endian. CRC-32 (polynomial 0x04C11DB7, start 0xFFFFFFFF, MSB first, no final XOR, the same as the STM32 hardware CRC) of the chip's unique ID words. 0 if the chip ID can't be read.
-    - Serial number: 8 characters, set by Vignan
-    - Machine name: 8 characters, set by the user on page 49
-    - Mould / program name: 8 characters
+- **Byte order:** u16 values are little endian.
+- **Payload** (n = shifts per day, 2 or 3; L = 24 / n hours per shift):
+
+| Bytes | Content |
+|---|---|
+| 13 | Header: version 5, model (u16: 50 SA50, 70 SA70, 200 TouchPEL), serial number digits (u16), production day (yy, mm, dd), current shift (0 = A), benchmark shots per hour (u16), n, shift A start hour |
+| 30 × (3n + 2) | For each day: shots per shift (n × u16), productive hours per shift (n × byte), kWh (u16) |
+| 4n | For each shift: first-hour average (u16) and average of hours 2, 3 and 5 (u16), counted on days with shots in hour 3 |
+| 4 | Best hour: shots (u16), day (0–29), hour (0–23 from shift A) |
+| 4 | Best stretch of productive hours: length (u16), start hour index (u16) |
+| 2L | Current shift, shots in each hour (L × u16) |
+| 360 | Hourly levels, 30 days × 24 hours, two per byte with the earlier hour in the low nibble. 0 means no shots; 1–15 means shots × 15 / benchmark. |
+| 28 | Identity: CPU ID (4 bytes, little endian: CRC-32, polynomial 0x04C11DB7, start 0xFFFFFFFF, MSB first, no final XOR, of the chip's unique ID words; 0 if it can't be read), then the serial number (set by Vignan), machine name (set by the user) and mould / program name, 8 characters each |
+
+- **Total:** 767 bytes with 3 shifts and 681 bytes with 2. The code holds up to 798 bytes.
+- **Older links:** the viewer still reads versions 2, 3 and 4, which always have 3 shifts and kWh as one byte in steps of 2 kWh.
 - **Machine key:** model + CPU ID.
-- **Older links:** the viewer still reads version 2 (base64) and version 3 links.
-- **Capacity:** the code holds up to 1,995 digits, which is 798 bytes, so 92 bytes are free for later additions.
 - **SA70 (STM32F103):** the chip ID is the 3 words at `0x1FFFF7E8`, fed to the same CRC.
