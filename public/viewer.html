@@ -197,14 +197,13 @@ const kwhDay=hourly.map(r=>{const sh=r.flat().reduce((a,b)=>a+b,0),run=r.flat().
 // best 3-hour rate (controller computes)
 // ---------------- pack exactly as the controller would (bytes -> base64url) ----------------
 function pack(){const b=[];const u16=v=>b.push(v&255,v>>8&255);
- b.push(4);u16(200);u16(1);b.push(26,12,24,1); // version 4, model, serial, yy mm dd, current shift B=1
- u16(BENCH);
- hourly.forEach((r,di)=>{r.forEach(h=>u16(h.reduce((a,c)=>a+c,0)));const pr=r.map(h=>h.filter(v=>v>=BENCH*.2).length);b.push(pr[0]|pr[1]<<4,pr[2]);b.push(Math.min(255,Math.round(kwhDay[di]/2)))});
+ b.push(5);u16(200);u16(1);b.push(26,12,24,1); // version 5, model, serial, yy mm dd, current shift B=1
+ u16(BENCH);b.push(3,6); // 3 shifts, shift A from 06:00
+ hourly.forEach((r,di)=>{r.forEach(h=>u16(h.reduce((a,c)=>a+c,0)));r.forEach(h=>b.push(h.filter(v=>v>=BENCH*.2).length));u16(kwhDay[di])});
  for(let s=0;s<3;s++){let f=0,m=0,n=0;hourly.forEach(r=>{if(r[s][3]>0){f+=r[s][0];m+=(r[s][2]+r[s][3]+r[s][5])/3;n++}});u16(Math.round(f/n));u16(Math.round(m/n))}
  let bh=0,bd=0,bk=0;hourly.forEach((r,di)=>r.forEach((h,s)=>h.forEach((v,k)=>{if(v>bh){bh=v;bd=di;bk=s*8+k}})));u16(bh);b.push(bd,bk);
  const flat=hourly.flat(2);let run=0,best=0,bstart=0,st=0;flat.forEach((v,i)=>{if(v>=BENCH*.2){if(!run)st=i;run++;if(run>best){best=run;bstart=st}}else run=0});u16(best);u16(bstart);
  const cur=hourly[DAYS-1][1];cur.forEach(v=>u16(v)); // this shift hourly (shift report)
- b.push(6); // shift A start hour
  const lv=v=>v==0?0:BENCH==0?15:Math.max(1,Math.min(15,Math.floor((v*15+(BENCH>>1))/BENCH)));const fl=hourly.flat(2);
  for(let k=0;k<720;k+=2)b.push(lv(fl[k])|lv(fl[k+1])<<4); // v3: hourly levels
  [0xF8,0xED,0xA3,0x7A].forEach(x=>b.push(x));[...'PV27-001PV27-MUMPV27-CAP'].forEach(c=>b.push(c.charCodeAt(0))); // v4: CPU ID, serial, machine, mould
@@ -215,23 +214,25 @@ function toDigits(b){const k=keyStream(b.length),w=b.map((v,i)=>v^k[i]);let s=''
 function fromDigits(t){const w=[];let i=0;for(;i+5<=t.length;i+=5){const v=+t.slice(i,i+5);w.push(v>>8,v&255)}if(t.length-i==3)w.push(+t.slice(i));const k=keyStream(w.length);return w.map((v,j)=>v^k[j])}
 // ---------------- phone side: decode and analyse ----------------
 function unpack(t){let b;if(/^[0-9]+$/.test(t))b=fromDigits(t);else{const s=atob(t.replace(/-/g,'+').replace(/_/g,'/'));b=[...s].map(c=>c.charCodeAt(0))}let p=0;const u8=()=>b[p++],u16=()=>b[p++]|b[p++]<<8;
- const o={ver:u8(),model:u16(),serial:u16(),yy:u8(),mm:u8(),dd:u8(),cur:u8(),bench:u16(),days:[]};
- for(let i=0;i<DAYS;i++){const sh=[u16(),u16(),u16()];const x=u8(),y=u8();o.days.push({sh,prod:[x&15,x>>4,y&15],kwh:u8()*2})}
- o.first=[];o.mid=[];for(let s=0;s<3;s++){o.first.push(u16());o.mid.push(u16())}
- o.bestHr={v:u16(),d:u8(),h:u8()};o.stretch={len:u16(),start:u16()};o.now=[];for(let k=0;k<8;k++)o.now.push(u16());o.ss=o.ver>=2?u8():6;
+ const o={ver:u8(),model:u16(),serial:u16(),yy:u8(),mm:u8(),dd:u8(),cur:u8(),bench:u16(),days:[],n:3};
+ if(o.ver>=5){o.n=u8()==2?2:3;o.ss=u8()}o.L=24/o.n;const N=o.n;
+ for(let i=0;i<DAYS;i++){if(o.ver>=5){const sh=[],prod=[];for(let s=0;s<N;s++)sh.push(u16());for(let s=0;s<N;s++)prod.push(u8());o.days.push({sh,prod,kwh:u16()})}
+  else{const sh=[u16(),u16(),u16()];const x=u8(),y=u8();o.days.push({sh,prod:[x&15,x>>4,y&15],kwh:u8()*2})}}
+ o.first=[];o.mid=[];for(let s=0;s<N;s++){o.first.push(u16());o.mid.push(u16())}
+ o.bestHr={v:u16(),d:u8(),h:u8()};o.stretch={len:u16(),start:u16()};o.now=[];for(let k=0;k<o.L;k++)o.now.push(u16());if(o.ver<5)o.ss=o.ver>=2?u8():6;
  if(o.ver>=3&&b.length>=p+360){o.lv=[];for(let k=0;k<360;k++){const x=u8();o.lv.push(x&15,x>>4)}}
  if(o.ver>=4&&b.length>=p+28){const id=u16()|u16()<<16;o.cpuid=id>>>0;const tx=()=>{let t='';for(let k=0;k<8;k++){const c=u8();t+=c>=32&&c<127?String.fromCharCode(c):' '}return t.trim()};o.sn=tx();o.name=tx();o.mould=tx()}
  return o}
 const LIVE=location.hash.length>10&&location.hash!='#sample';const payload=LIVE?location.hash.slice(1):pack();const D=unpack(payload);
 if(LIVE){end=new Date(2000+D.yy,D.mm-1,D.dd);days.length=0;for(let i=DAYS-1;i>=0;i--){const d=new Date(end);d.setDate(end.getDate()-i);days.push(d)}}
-const HH=h=>String((h%24+24)%24).padStart(2,'0');for(let s=0;s<3;s++)SHT[s]=HH(D.ss+8*s)+'–'+HH(D.ss+8*s+8);
+const HH=h=>String((h%24+24)%24).padStart(2,'0');const SI=[...Array(D.n).keys()],LH=D.L;SHT.length=0;SI.forEach(s=>SHT.push(HH(D.ss+LH*s)+'–'+HH(D.ss+LH*s+LH)));
 const MODEL={50:'SA50',70:'SA70',200:'TouchPEL 2-Platen'}[D.model]||('Model '+D.model);
-const CUR=SH[Math.min(2,D.cur)];
+const CUR=SH[Math.min(D.n-1,D.cur)];
 const $=id=>document.getElementById(id),fmt=n=>Math.round(n).toLocaleString('en-IN'),dstr=d=>d.toLocaleDateString('en-IN',{day:'numeric',month:'short'}),wd=d=>d.toLocaleDateString('en-IN',{weekday:'short'});
 if(LIVE){$('sampleNote').hidden=true}$('mtag').textContent={50:'SA50',70:'SA70',200:'TouchPEL'}[D.model]||MODEL;
-const per8=D.bench*8;
+const per8=D.bench*LH; // benchmark per shift
 const hex=v=>v.toString(16).toUpperCase().padStart(8,'0');const idTxt=D.cpuid?hex(D.cpuid).slice(0,4)+'-'+hex(D.cpuid).slice(4):'';
-$('mach').innerHTML=(D.ver>=4?[D.name||'Unnamed machine',MODEL+(D.sn?' · Serial '+D.sn:''),D.mould?'Mould '+D.mould:'',idTxt?'ID '+idTxt:'']:[MODEL+' · Serial '+D.serial]).filter(t=>t).concat(['Shifts A '+SHT[0]+' · B '+SHT[1]+' · C '+SHT[2],'Up to '+dstr(end)]).map(t=>`<span>${t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}</span>`).join('');
+$('mach').innerHTML=(D.ver>=4?[D.name||'Unnamed machine',MODEL+(D.sn?' · Serial '+D.sn:''),D.mould?'Mould '+D.mould:'',idTxt?'ID '+idTxt:'']:[MODEL+' · Serial '+D.serial]).filter(t=>t).concat([D.n+' shifts: '+SI.map(s=>SH[s]+' '+SHT[s]).join(' · '),'Up to '+dstr(end)]).map(t=>`<span>${t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}</span>`).join('');
 if(D.ver>=4&&D.name)document.title=D.name+' · Machine statistics';
 const shiftTot=D.days.flatMap(d=>d.sh),total=shiftTot.reduce((a,b)=>a+b,0);
 const dayTot=D.days.map(d=>d.sh.reduce((a,b)=>a+b,0));
@@ -239,8 +240,8 @@ const work=dayTot.filter(v=>v>0).length;
 const bestDay=dayTot.indexOf(Math.max(...dayTot));let bs=0,bsi=0;shiftTot.forEach((v,i)=>{if(v>bs){bs=v;bsi=i}});
 const prodH=D.days.reduce((a,d)=>a+d.prod.reduce((x,y)=>x+y,0),0),schedH=DAYS*24;
 const lostStop=D.bench*(schedH-prodH),lostAll=D.bench*schedH-total,lostSlow=lostAll-lostStop;
-const shAvg=[0,1,2].map(s=>D.days.reduce((a,d)=>a+d.sh[s],0)/DAYS);
-const shLost=[0,1,2].map(s=>D.days.reduce((a,d)=>a+(per8-d.sh[s]),0));
+const shAvg=SI.map(s=>D.days.reduce((a,d)=>a+d.sh[s],0)/DAYS);
+const shLost=SI.map(s=>D.days.reduce((a,d)=>a+(per8-d.sh[s]),0));
 const worstSh=shLost.indexOf(Math.max(...shLost));
 const last7=dayTot.slice(-7).reduce((a,b)=>a+b,0)/7,prev=dayTot.slice(0,23).reduce((a,b)=>a+b,0)/23,tr=(last7/prev-1)*100;
 let streak=0,bestStreak=0;shiftTot.forEach(v=>{if(v>=per8*.85){streak++;bestStreak=Math.max(bestStreak,streak)}else streak=0});
@@ -249,7 +250,7 @@ $('headline').textContent=`Shift ${SH[worstSh]} lost ${Math.round(shLost[worstSh
 $('lead').textContent=`${fmt(total)} shots in 30 days, ${Math.round(total/(D.bench*schedH)*100)} % of what this machine can do at its own best rate. Output is ${tr>=0?'up':'down'} ${Math.abs(tr).toFixed(1)} % this week against the 3 weeks before.`;
 const K=(l,v,s,c='')=>`<div class="k ${c}"><small>${l}</small><b>${v}</b><span>${s}</span></div>`;
 $('kpis').innerHTML=[K('Total shots',fmt(total),`${fmt(total/work)} per working day`,'hl'),K('Capacity used',Math.round(total/(D.bench*schedH)*100)+' %',`stopped ${Math.round((1-prodH/schedH)*100)} % of hours`),K('Best day',fmt(dayTot[bestDay]),`${wd(days[bestDay])} ${dstr(days[bestDay])}`),
-K('Best shift',fmt(bs),`Shift ${SH[bsi%3]} · ${dstr(days[Math.floor(bsi/3)])}`),K('Best hour',fmt(D.bestHr.v)+' shots',`${dstr(days[D.bestHr.d])} · shift ${SH[Math.floor(D.bestHr.h/8)]}`),
+K('Best shift',fmt(bs),`Shift ${SH[bsi%D.n]} · ${dstr(days[Math.floor(bsi/D.n)])}`),K('Best hour',fmt(D.bestHr.v)+' shots',`${dstr(days[D.bestHr.d])} · shift ${SH[Math.min(D.n-1,Math.floor(D.bestHr.h/LH))]}`),
 K('Best stretch',D.stretch.len+' h','longest run without a stop'),K('Streak',bestStreak+' shifts','in a row at ≥ 85 % of benchmark'),K('Consistency',Math.round(100-cv)+' / 100','100 = every shift alike'),K('Month end projection',fmt(total/DAYS*31),'at this month\'s pace')].join('');
 $('lostN').textContent=fmt(lostAll)+' shots';
 const parts=[['Machine stopped',lostStop,'#7a2e2a'],['Running below best rate',lostSlow,'#c97b3a']];
@@ -258,14 +259,14 @@ $('lostLeg').innerHTML=parts.map(([l,v,c])=>`<span><i style="background:${c}"></
 const rs=()=>{const p=parseFloat($('price').value)||0;$('lostRs').textContent='≈ ₹ '+fmt(lostAll*p)+' this month'};$('price').addEventListener('input',rs);rs();
 const col=p=>{const st=[[0,'#7a2e2a'],[.45,'#c97b3a'],[.7,'#eedaa7'],[.85,'#5fa77c'],[1,'#1f6e48']];p=Math.max(0,Math.min(1,p));for(let i=1;i<st.length;i++)if(p<=st[i][0])return st[i][1];return st[4][1]};
 let hm='<div></div>'+days.map((d,i)=>`<div class="d">${i%5==0||i==DAYS-1?d.getDate():''}</div>`).join('');
-for(let s=0;s<3;s++){hm+=`<div class="lab">${SH[s]}</div>`+D.days.map((d,i)=>{const v=d.sh[s];return `<div style="background:${v?col(v/per8):'var(--line)'}" title="${dstr(days[i])} shift ${SH[s]}: ${fmt(v)} shots (${Math.round(v/per8*100)} %)"></div>`}).join('')}
+for(let s=0;s<D.n;s++){hm+=`<div class="lab">${SH[s]}</div>`+D.days.map((d,i)=>{const v=d.sh[s];return `<div style="background:${v?col(v/per8):'var(--line)'}" title="${dstr(days[i])} shift ${SH[s]}: ${fmt(v)} shots (${Math.round(v/per8*100)} %)"></div>`}).join('')}
 $('hm').innerHTML=hm;
 const bar=(l,v,max,c,t)=>`<div class="row"><span>${l}</span><div class="t"><div style="width:${v/max*100}%;background:${c}"></div></div><b>${t}</b></div>`;
-$('shiftAvg').innerHTML=[0,1,2].map(s=>bar(`Shift ${SH[s]}`,shAvg[s],per8,s==worstSh?'#79443c':'#1c2c66',fmt(shAvg[s]))).join('')+bar('Benchmark',per8,per8,'#d8b265',fmt(per8));
+$('shiftAvg').innerHTML=SI.map(s=>bar(`Shift ${SH[s]}`,shAvg[s],per8,s==worstSh?'#79443c':'#1c2c66',fmt(shAvg[s]))).join('')+bar('Benchmark',per8,per8,'#d8b265',fmt(per8));
 $('consist').textContent=`Shift ${SH[worstSh]} averages ${Math.round((1-shAvg[worstSh]/Math.max(...shAvg))*100)} % below the best shift.`;
-const sl=[0,1,2].map(s=>D.mid[s]>0?Math.max(0,1-D.first[s]/D.mid[s]):0);
-$('startLoss').innerHTML=[0,1,2].map(s=>bar(`Shift ${SH[s]}`,sl[s],0.5,'#c97b3a',Math.round(sl[s]*100)+' %')).join('');
-const slParts=[0,1,2].reduce((a,s)=>a+Math.max(0,D.mid[s]-D.first[s])*D.days.filter(d=>d.sh[s]>0).length,0);
+const sl=SI.map(s=>D.mid[s]>0?Math.max(0,1-D.first[s]/D.mid[s]):0);
+$('startLoss').innerHTML=SI.map(s=>bar(`Shift ${SH[s]}`,sl[s],0.5,'#c97b3a',Math.round(sl[s]*100)+' %')).join('');
+const slParts=SI.reduce((a,s)=>a+Math.max(0,D.mid[s]-D.first[s])*D.days.filter(d=>d.sh[s]>0).length,0);
 $('startNote').textContent=`First hour vs mid-shift. Fixing shift handover alone is worth about ${fmt(slParts)} shots a month.`;
 // trend chart
 const svg=$('trend');const draw=()=>{if(svg.clientWidth<60)return;const W=svg.clientWidth,H=200,pad=28,bw=(W-pad)/DAYS,mx=Math.max(...dayTot)*1.1;let g='';
@@ -286,7 +287,7 @@ const url=location.origin.startsWith('http')?location.origin+location.pathname+'
 $('qrinfo').innerHTML=`Data format version ${D.ver}${D.ver>=4?' (hour by hour, machine identity)':D.ver>=3?' (hour by hour)':''} · link ${url.length} characters.<br><code>${url.slice(0,64)}…</code>`;
 // hour by hour (version 3)
 if(D.lv){$('hourSec').hidden=false;let h='<div></div>'+days.map((d,i)=>`<div class="d">${i%5==0||i==DAYS-1?d.getDate():''}</div>`).join('');
- for(let r=0;r<24;r++){if(r==8||r==16)h+='<div class="sep"></div>';h+=`<div class="lab">${r%8==0?SH[r/8]+' '+HH(D.ss+r):(r%2==0?HH(D.ss+r):'')}</div>`;
+ for(let r=0;r<24;r++){if(r>0&&r%LH==0)h+='<div class="sep"></div>';h+=`<div class="lab">${r%LH==0?SH[r/LH]+' '+HH(D.ss+r):(r%2==0?HH(D.ss+r):'')}</div>`;
   for(let i=0;i<DAYS;i++){const v=D.lv[i*24+r];h+=`<div style="background:${v?col(v/15):'var(--line)'}" title="${dstr(days[i])} ${HH(D.ss+r)}:00 · ${v?Math.round(v/15*100)+' % of benchmark':'no shots'}"></div>`}}
  $('hh').innerHTML=h;
  const work=[...Array(DAYS).keys()].filter(i=>D.lv.slice(i*24,i*24+24).some(v=>v>0));
@@ -295,16 +296,16 @@ if(D.lv){$('hourSec').hidden=false;let h='<div></div>'+days.map((d,i)=>`<div cla
  $('hourNote').textContent=work.length?`On ${work.length} working days: the hour with most stops is ${HH(D.ss+sr)}:00–${HH(D.ss+sr+1)}:00 (${stops[sr]} days). ${slow} running hours were below 70 % of benchmark.`:'No production in the last 30 days.'}
 // shift tab
 const now=D.now,nt=now.reduce((a,b)=>a+b,0),hrs=now.filter(v=>v>0).length;
-$('skpis').innerHTML=[K('Shift '+CUR+' so far',fmt(nt),`${hrs} of 8 hours running`,'hl'),K('vs benchmark',Math.round(nt/(D.bench*8)*100)+' %',`benchmark ${fmt(D.bench)} / hour`),K('Avg cycle',(3600/(nt/Math.max(1,hrs))).toFixed(1)+' s','from shots per running hour'),K('Best hour',fmt(Math.max(...now)),'this shift'),K('Shift '+CUR+' average',fmt(shAvg[Math.min(2,D.cur)]),'last 30 days'),K('First hour',(()=>{const m=D.mid[Math.min(2,D.cur)];const f=m>0?Math.round((1-now[0]/m)*100):0;return f>0?f+' % low':'on pace'})(),'vs mid-shift')].join('');
-const sc=$('sChart');const sdraw=()=>{if(sc.clientWidth<60)return;const W=sc.clientWidth,H=220,bw=(W-30)/8,mx=D.bench*1.15;let g='';
- now.forEach((v,i)=>{const h=v/mx*(H-40);g+=`<rect x="${30+i*bw+4}" y="${H-24-h}" width="${bw-8}" height="${h}" rx="4" fill="${v<D.bench*.7?'#c97b3a':'#1c2c66'}"/><text x="${30+i*bw+bw/2}" y="${H-28-h}" font-size="11" text-anchor="middle" fill="currentColor">${v}</text><text x="${30+i*bw+bw/2}" y="${H-8}" font-size="10" text-anchor="middle" fill="currentColor" opacity=".6">${HH(D.ss+8*Math.min(2,D.cur)+i)}:00</text>`});
+$('skpis').innerHTML=[K('Shift '+CUR+' so far',fmt(nt),`${hrs} of ${LH} hours running`,'hl'),K('vs benchmark',Math.round(nt/(D.bench*LH)*100)+' %',`benchmark ${fmt(D.bench)} / hour`),K('Avg cycle',(3600/(nt/Math.max(1,hrs))).toFixed(1)+' s','from shots per running hour'),K('Best hour',fmt(Math.max(...now)),'this shift'),K('Shift '+CUR+' average',fmt(shAvg[Math.min(D.n-1,D.cur)]),'last 30 days'),K('First hour',(()=>{const m=D.mid[Math.min(D.n-1,D.cur)];const f=m>0?Math.round((1-now[0]/m)*100):0;return f>0?f+' % low':'on pace'})(),'vs mid-shift')].join('');
+const sc=$('sChart');const sdraw=()=>{if(sc.clientWidth<60)return;const W=sc.clientWidth,H=220,bw=(W-30)/LH,mx=D.bench*1.15;let g='';
+ now.forEach((v,i)=>{const h=v/mx*(H-40);g+=`<rect x="${30+i*bw+4}" y="${H-24-h}" width="${bw-8}" height="${h}" rx="4" fill="${v<D.bench*.7?'#c97b3a':'#1c2c66'}"/><text x="${30+i*bw+bw/2}" y="${H-28-h}" font-size="11" text-anchor="middle" fill="currentColor">${v}</text><text x="${30+i*bw+bw/2}" y="${H-8}" font-size="10" text-anchor="middle" fill="currentColor" opacity=".6">${HH(D.ss+LH*Math.min(D.n-1,D.cur)+i)}:00</text>`});
  const by=H-24-D.bench/mx*(H-40);g+=`<line x1="30" x2="${W}" y1="${by}" y2="${by}" stroke="#d8b265" stroke-width="2" stroke-dasharray="6 4"/><text x="0" y="${by+4}" font-size="10" fill="currentColor">${D.bench}</text>`;sc.innerHTML=g};
 const ro2=new ResizeObserver(sdraw);ro2.observe(sc);
 $('sNote').textContent=`Amber hours ran below 70 % of benchmark: small stops or a slow cycle.`;
 // ================= summary card, share, history on this phone =================
 const capPct=Math.round(total/(D.bench*schedH)*100)||0;
 const trTxt=isFinite(tr)?(tr>=0?'▲ ':'▼ ')+Math.abs(tr).toFixed(1)+' %':'–';
-const nowPct=D.bench?Math.round(nt/(D.bench*8)*100):0;
+const nowPct=D.bench?Math.round(nt/(D.bench*LH)*100):0;
 const kwh1k=total?(D.days.reduce((a,d)=>a+d.kwh,0)/total*1000):0;
 $('lead').hidden=true;
 const SG=(l,v,s2)=>`<div><small>${l}</small><b>${v}</b><span>${s2}</span></div>`;
@@ -342,19 +343,19 @@ $('imgBtn').addEventListener('click',async()=>{const b=await cardPNG();const f=n
  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:shareText});return}}catch(e){if(e.name=='AbortError')return}
  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f.name;document.body.appendChild(a);a.click();a.remove();toast('Image saved')});
 // ---- history on this phone (localStorage; nothing leaves the phone)
-const SK='vignanplc.history.v1';
+const SK='vignanplc.history.v2';
 const load=()=>{try{const o=JSON.parse(localStorage.getItem(SK)||'{}');return o&&o.m?o:{v:1,m:{}}}catch(e){return {v:1,m:{}}}};
 const store=o=>{try{localStorage.setItem(SK,JSON.stringify(o));return true}catch(e){return false}};
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const key=D.cpuid?D.model+'-'+hex(D.cpuid):D.model+'-s'+(D.sn||D.serial);
 function saveScan(){const o=load();const m=o.m[key]||{days:{},scans:[]};
  Object.assign(m,{model:D.model,modelName:MODEL,cpuid:D.cpuid||0,sn:D.sn||String(D.serial),name:D.ver>=4?D.name:'',mould:D.mould||'',upTo:iso(end),payload});
- D.days.forEach((d,i)=>{m.days[iso(days[i])]=[d.sh[0],d.sh[1],d.sh[2],d.kwh,D.bench]});
+ D.days.forEach((d,i)=>{m.days[iso(days[i])]=[d.sh.reduce((a,b)=>a+b,0),d.kwh,D.bench,...d.sh]});m.n=D.n;
  const t=new Date().toISOString().slice(0,16);if(m.scans[m.scans.length-1]?.slice(0,13)!=t.slice(0,13))m.scans.push(t);m.scans=m.scans.slice(-500);
  m.last=t;o.m[key]=m;const ok=store(o);if(ok&&navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});return ok?m:null}
 function histView(m){const ds=Object.keys(m.days).sort();if(!ds.length)return;const first=ds[0];
  $('hist').hidden=false;
- const months={};ds.forEach(k=>{const r=m.days[k],mo=k.slice(0,7);(months[mo]=months[mo]||{s:0,n:0,k:0});months[mo].s+=r[0]+r[1]+r[2];months[mo].n++;months[mo].k+=r[3]});
+ const months={};ds.forEach(k=>{const r=m.days[k],mo=k.slice(0,7);(months[mo]=months[mo]||{s:0,n:0,k:0});months[mo].s+=r[0];months[mo].n++;months[mo].k+=r[1]});
  const mk=Object.keys(months).sort();const md=n=>new Date(+n.slice(0,4),+n.slice(5,7)-1,1).toLocaleDateString('en-IN',{month:'short',year:'numeric'});
  let line=`${ds.length} days saved since ${new Date(first).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})} · ${m.scans.length} scan${m.scans.length>1?'s':''}`;
  let cmp='';if(mk.length>=2&&months[mk[mk.length-1]].n>=7&&months[mk[mk.length-2]].n>=7){const a=months[mk[mk.length-1]],b=months[mk[mk.length-2]];const ch=(a.s/a.n)/(b.s/b.n)*100-100;cmp=` ${md(mk[mk.length-1])} is running ${ch>=0?'▲':'▼'} ${Math.abs(ch).toFixed(1)} % per day vs ${md(mk[mk.length-2])}.`}
@@ -368,7 +369,7 @@ if(LIVE){const m=saveScan();if(m)histView(m);else{$('hist').hidden=false;$('hist
 // ---- my machines
 const iOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1);
 function mineView(){const o=load(),ms=Object.entries(o.m).sort((a,b)=>(b[1].last||'').localeCompare(a[1].last||''));
- $('mineList').innerHTML=ms.length?ms.map(([k,m])=>{const ds=Object.keys(m.days).sort().slice(-30);const t=ds.reduce((a,d)=>a+m.days[d][0]+m.days[d][1]+m.days[d][2],0);
+ $('mineList').innerHTML=ms.length?ms.map(([k,m])=>{const ds=Object.keys(m.days).sort().slice(-30);const t=ds.reduce((a,d)=>a+m.days[d][0],0);
   return `<a class="mrow" href="/S#${m.payload}"><span><b>${esc(m.name||'Unnamed machine')}</b><small>${esc(m.modelName||'')}${m.sn?' · '+esc(m.sn):''}${m.mould?' · '+esc(m.mould):''}</small></span><span style="text-align:right"><b>${fmt(t)}</b><small>shots, 30 days to ${esc(m.upTo||'')}</small></span></a>`}).join('')
   :'<p class="sub">No machines yet. Scan the QR code on a controller\'s production report page.</p>';
  $('mineNote').textContent=(iOS?'On iPhone, Safari clears saved data if this site is not opened for 7 days of use: scan at least weekly, or back up. ':'')+'Clearing the browser data also deletes this history.'}
