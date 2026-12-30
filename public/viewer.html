@@ -283,6 +283,7 @@ const dmx=Math.max(...dw.map(x=>x[1]));$('dow').innerHTML=dw.map(([l,v])=>bar(l,
 const kwh=D.days.reduce((a,d)=>a+d.kwh,0),eff=D.days.map((d,i)=>dayTot[i]>1000?d.kwh/dayTot[i]*1000:null);const ev=eff.filter(x=>x),eb=Math.min(...ev),ew=Math.max(...ev);
 $('energy').innerHTML=`<div class="big">${fmt(kwh)} kWh</div><p class="note" style="margin-top:4px">${(kwh/total*1000).toFixed(1)} kWh per 1,000 shots this month</p>
 <div class="rows" style="margin-top:12px">${bar('Best day',eb,ew,'#1f7a4d',eb.toFixed(1))}${bar('Worst day',ew,ew,'#b3261e',ew.toFixed(1))}</div><p class="note">kWh per 1,000 shots. Worst days are usually the ones with long idle heating.</p>`;
+if(!kwh)$('energy').innerHTML='<p class="note" style="margin:0">No energy meter readings in this report: the controller has no energy meter connected.</p>';
 const url=location.origin.startsWith('http')?location.origin+location.pathname+'#'+payload:'https://q.vignanplc.in/S#'+payload;
 $('qrinfo').innerHTML=`Data format version ${D.ver}${D.ver>=4?' (hour by hour, machine identity)':D.ver>=3?' (hour by hour)':''} · link ${url.length} characters.<br><code>${url.slice(0,64)}…</code>`;
 // hour by hour (version 3)
@@ -343,8 +344,13 @@ $('imgBtn').addEventListener('click',async()=>{const b=await cardPNG();const f=n
  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:shareText});return}}catch(e){if(e.name=='AbortError')return}
  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f.name;document.body.appendChild(a);a.click();a.remove();toast('Image saved')});
 // ---- history on this phone (localStorage; nothing leaves the phone)
-const SK='vignanplc.history.v2';
-const load=()=>{try{const o=JSON.parse(localStorage.getItem(SK)||'{}');return o&&o.m?o:{v:1,m:{}}}catch(e){return {v:1,m:{}}}};
+// Storage format: {v, m:{machineKey:{..., days:{'yyyy-mm-dd':[...]}}}}. When the format changes: bump HV and SK, add the old
+// key to OLDK and an upgrade step UPG[old v] (old object -> next v). Old data is upgraded and copied, never dropped.
+const HV=2,SK='vignanplc.history.v2',OLDK=['vignanplc.history.v1'];
+const UPG={1:o=>{for(const m of Object.values(o.m||{})){for(const k in m.days){const r=m.days[k];if(Array.isArray(r)&&r.length==5)m.days[k]=[r[0]+r[1]+r[2],r[3],r[4],r[0],r[1],r[2]]}m.n=m.n||3}o.v=2;return o}};
+const upgrade=o=>{if(!o||typeof o!='object'||!o.m)return null;let v=o.v||1;while(v<HV&&UPG[v]){o=UPG[v](o);v=o.v}return v==HV?o:null};
+try{if(!localStorage.getItem(SK))for(const k of OLDK){const t=localStorage.getItem(k);if(!t)continue;const o=upgrade(JSON.parse(t));if(o){localStorage.setItem(SK,JSON.stringify(o));localStorage.removeItem(k)}break}}catch(e){}
+const load=()=>{try{const o=upgrade(JSON.parse(localStorage.getItem(SK)||'{"v":2,"m":{}}'));return o||{v:HV,m:{}}}catch(e){return {v:HV,m:{}}}};
 const store=o=>{try{localStorage.setItem(SK,JSON.stringify(o));return true}catch(e){return false}};
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const key=D.cpuid?D.model+'-'+hex(D.cpuid):D.model+'-s'+(D.sn||D.serial);
@@ -377,7 +383,7 @@ $('mineBtn').addEventListener('click',()=>{mineView();$('report').hidden=true;$(
 $('expBtn').addEventListener('click',async()=>{const b=new Blob([JSON.stringify(load())],{type:'application/json'});const f=new File([b],'vignanplc-history-'+iso(new Date())+'.json',{type:'application/json'});
  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Machine history backup'});return}}catch(e){if(e.name=='AbortError')return}
  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f.name;document.body.appendChild(a);a.click();a.remove();toast('Backup saved')});
-$('impFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(!x||!x.m)throw 0;const o=load();let n=0;
+$('impFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const x=upgrade(JSON.parse(await f.text()));if(!x)throw 0;const o=load();let n=0;
  for(const[k,m]of Object.entries(x.m)){const c=o.m[k];if(!c){o.m[k]=m}else{Object.assign(c.days,m.days);c.scans=[...new Set([...(c.scans||[]),...(m.scans||[])])].sort().slice(-500);if((m.last||'')>(c.last||'')){const d=c.days;Object.assign(c,m,{days:d,scans:c.scans})}}n++}
  store(o);mineView();toast(n+' machine'+(n==1?'':'s')+' restored')}catch(err){toast('Not a history backup file')}});
 addEventListener('hashchange',()=>location.reload());
