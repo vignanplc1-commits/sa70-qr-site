@@ -59,12 +59,39 @@ Remove any old A, AAAA or CNAME records for the same names first. Then click **V
 
 Edit the files in GitHub, or upload new ones. Render redeploys within about a minute, and the machines need no change. To support a new model, add its code to the `MODEL` list in `viewer.html`: 50 = SA50, 70 = SA70, 200 = TouchPEL 2-platen.
 
-## Link format (version 3)
+## What the viewer does
+
+- **Summary card on top:** shots in 30 days, capacity used, this week's trend and the current shift. Every other section is folded under a tap-to-open heading.
+- **Share report:**
+  - send on WhatsApp (summary text plus the full link)
+  - share the summary as a 1080 × 1080 image (phone share sheet, or a download where sharing isn't supported)
+  - save as PDF, through the phone's print function with every section unfolded
+  - share or copy the link
+- **History on this phone:**
+  - every scanned report is saved in the browser (localStorage key `vignanplc.history.v1`), one entry per machine: model + CPU ID, or model + serial for links older than version 4
+  - overlapping days are merged, so a scan every few weeks builds months of history
+  - shows month-by-month shots per day and kWh per 1,000 shots, and this month against last month
+  - "Forget this machine" deletes one machine's history
+- **My machines:**
+  - `/S` with no link data lists the machines saved on the phone; `/S#sample` always opens the sample report
+  - "Back up history" saves the history as a JSON file (share or download); "Restore backup" merges it back in
+  - on iPhone, Safari clears saved data if the site isn't opened for 7 days of use, so the page suggests scanning weekly or keeping a backup
+- **Nothing leaves the phone.** The site's security headers (CSP) stop the page from contacting any server.
+
+## Link format (version 4)
 
 - **Text:** `https://q.vignanplc.in/S#` followed by digits.
 - **Layout in the QR code:** the 25-character prefix is a byte segment and the digits are a numeric segment, in a version 20-L QR code (97 × 97 modules).
 - **Encoding:** the payload bytes are XORed with a key stream, then every 2 bytes become 5 digits and a last single byte becomes 3 digits. The key stream is `x = x * 1103515245 + 12345` starting from `x = 0x5A17C3E9`, and the key is bits 16–23 of `x`. This scrambling only makes the QR pattern look random so cameras read it reliably; it is not encryption.
-- **Payload, 678 bytes:**
-  - the 318 bytes of version 2 (header, 30 days × 3 shifts, first-hour figures, best hour, best stretch, the current shift hour by hour, and the shift A start hour)
-  - then 360 bytes of hourly levels: 30 days × 24 hours, two per byte with the earlier hour in the low nibble. 0 means no shots; 1–15 means shots × 15 / benchmark.
-- **Capacity:** the code holds up to 1,995 digits, which is 798 bytes, so 120 bytes are free for later additions.
+- **Payload, 706 bytes:**
+  - bytes 0–317: version 2 data (header, 30 days × 3 shifts, first-hour figures, best hour, best stretch, the current shift hour by hour, and the shift A start hour)
+  - bytes 318–677: hourly levels, 30 days × 24 hours, two per byte with the earlier hour in the low nibble. 0 means no shots; 1–15 means shots × 15 / benchmark.
+  - bytes 678–705: identity
+    - CPU ID: 4 bytes, little endian. CRC-32 (polynomial 0x04C11DB7, start 0xFFFFFFFF, MSB first, no final XOR, the same as the STM32 hardware CRC) of the chip's unique ID words. 0 if the chip ID can't be read.
+    - Serial number: 8 characters, set by Vignan
+    - Machine name: 8 characters, set by the user on page 49
+    - Mould / program name: 8 characters
+- **Machine key:** model + CPU ID.
+- **Older links:** the viewer still reads version 2 (base64) and version 3 links.
+- **Capacity:** the code holds up to 1,995 digits, which is 798 bytes, so 92 bytes are free for later additions.
+- **SA70 (STM32F103):** the chip ID is the 3 words at `0x1FFFF7E8`, fed to the same CRC.

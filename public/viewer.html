@@ -40,11 +40,46 @@ section{padding:26px 0;border-top:1px solid var(--line)}
 <header class="top"><div class="wrap">
 <div class="bar"><svg viewBox="0 0 95 67" aria-hidden="true"><path d="M53.98 51.1C76.47 42.86 91.74 28.08 88.08 18.09 84.42 8.1 63.22 6.68 40.72 14.93 18.23 23.17 2.97 37.95 6.63 47.94c3.66 9.99 24.86 11.4 47.35 3.16Z" fill="#1B6AAE" stroke="#fff" stroke-width="1"/><path d="M9.74 6.06h22.41L20.94 26.82 9.74 6.06Z" fill="#D8B265"/><path d="M36.6 7.37h15.91L31.39 43.4l-7.5-12.89L36.6 7.37Z" fill="#F7FCFC"/><path d="m46.35 23.59 8.26-15.74s12.53 5.4 11.8 16.19l-20.06-.45Z" fill="#8ED2E2"/></svg><b>Vignan · Machine statistics</b><span class="tag" id="mtag">SA50</span></div>
 <div class="mach" id="mach"></div>
-<h1 id="headline"></h1>
-<p id="lead"></p>
-<div class="sample" id="sampleNote">Sample data: 30 days generated to show the layout, not from a real machine.</div>
-<div class="tabs" role="tablist"><button id="tM" role="tab" aria-selected="true">Month (30 days)</button><button id="tS" role="tab" aria-selected="false">This shift</button></div>
+<div class="sample" id="sampleNote">Sample data for the PLASTIVISION INDIA 2027 demo, not from a real machine.</div>
 </div></header>
+<style>
+.sum{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:-14px;position:relative;box-shadow:0 6px 20px rgba(20,26,51,.08)}
+.sum h1{font-size:clamp(20px,5.4vw,26px);line-height:1.2;margin:0 0 6px}
+.sum p{margin:0 0 12px;color:var(--mute);font-size:14px}
+.sg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sg div{background:var(--bg);border-radius:12px;padding:10px 12px}
+.sg small{display:block;color:var(--mute);font-size:12px;font-weight:600}
+.sg b{display:block;font-size:24px;line-height:1.15}
+.sg span{font-size:12px;color:var(--mute)}
+.acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.btn{flex:1 1 auto;font:700 15px Inter,system-ui,sans-serif;min-height:46px;border-radius:12px;border:0;padding:0 14px;cursor:pointer;background:var(--navy);color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.btn.alt{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.wa{background:#1f8f4e}
+.btn:focus-visible{outline:3px solid var(--gold)}
+.hist{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:12px}
+.hist h3{margin:0 0 4px;font-size:16px}
+.hist p{margin:0;color:var(--mute);font-size:13px}
+.fold{border-top:1px solid var(--line)}
+.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 2px;font-weight:700;font-size:17px;min-height:52px}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary::after{content:'';flex:none;width:10px;height:10px;border-right:2.5px solid var(--mute);border-bottom:2.5px solid var(--mute);transform:rotate(45deg);margin-right:6px;transition:transform .15s}
+.fold[open]>summary::after{transform:rotate(-135deg)}
+.fold>summary:focus-visible{outline:3px solid var(--gold);border-radius:8px}
+.fold .in{padding:0 0 22px}
+dialog{border:0;border-radius:18px;padding:18px;width:min(420px,calc(100vw - 24px));background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(10,14,30,.45)}
+dialog h3{margin:0 0 4px}dialog p{margin:0 0 12px;color:var(--mute);font-size:13px}
+.col{display:grid;gap:8px}
+.mrow{display:flex;justify-content:space-between;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;text-decoration:none;color:var(--ink)}
+.mrow b{display:block}.mrow small{color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#141a33;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:9}
+@media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}.toast,.acts,.top .sample,#shareDlg,footer,#mineBtn{display:none!important}details.fold{break-inside:avoid-page}.sum{box-shadow:none;margin-top:8px}.fold>summary::after{display:none}body{background:#fff}}
+</style>
+<div class="wrap">
+<div class="sum" id="sum"><h1 id="headline"></h1><p id="lead"></p><div class="sg" id="sg"></div>
+<div class="acts"><button class="btn" id="shareBtn" type="button">Share report</button><button class="btn alt" id="mineBtn" type="button">My machines</button></div></div>
+<div class="hist" id="hist" hidden></div>
+</div>
 
 <style>
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -57,9 +92,9 @@ section{padding:26px 0;border-top:1px solid var(--line)}
 .k.hl small,.k.hl span{color:#cfd5ee}
 .up{color:var(--good)!important;font-weight:700}.dn{color:var(--bad)!important;font-weight:700}
 </style>
-<main class="wrap">
-<div id="month">
-<section style="border-top:0"><div class="kpis" id="kpis"></div></section>
+<main class="wrap" id="report" style="margin-top:14px">
+<details class="fold" id="histSec" hidden><summary><span>History on this phone</span></summary><div class="in"><div id="histBody"></div></div></details>
+<details class="fold"><summary><span>All key figures</span></summary><div class="in"><div class="kpis" id="kpis"></div></div></details>
 
 <style>
 .lost{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
@@ -72,9 +107,9 @@ section{padding:26px 0;border-top:1px solid var(--line)}
 .price input:focus-visible{outline:3px solid var(--gold)}
 .big{font-size:30px;font-weight:800;line-height:1.1}
 </style>
-<section><h2>Parts lost against this machine's own best</h2><p class="sub">Benchmark = the best rate the machine held for 3 hours in a row this month.</p>
+<details class="fold"><summary><span>Parts lost against this machine's own best</span></summary><div class="in"><p class="sub">Benchmark = the best rate the machine held for 3 hours in a row this month.</p>
 <div class="lost"><div class="big" id="lostN"></div><div class="stack" id="lostBar"></div><div class="legend" id="lostLeg"></div>
-<label class="price">Value per shot ₹ <input id="price" type="number" inputmode="decimal" min="0" step="0.5" value="12"> <b id="lostRs"></b></label></div></section>
+<label class="price">Value per shot ₹ <input id="price" type="number" inputmode="decimal" min="0" step="0.5" value="12"> <b id="lostRs"></b></label></div></div></details>
 
 <style>
 .hm{display:grid;grid-template-columns:34px repeat(30,minmax(0,1fr));gap:2px;font-size:11px;color:var(--mute)}
@@ -84,8 +119,8 @@ section{padding:26px 0;border-top:1px solid var(--line)}
 .scale{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute);margin-top:10px}
 .scale span{flex:0 0 120px;height:10px;border-radius:5px;background:linear-gradient(90deg,#7a2e2a,#c97b3a,#eedaa7,#5fa77c,#1f6e48)}
 </style>
-<section><h2>Every shift of the month</h2><p class="sub">Colour = output as % of benchmark. Grey = machine stopped the whole shift.</p>
-<div class="hm" id="hm"></div><div class="scale">0 %<span></span>100 %</div></section>
+<details class="fold"><summary><span>Every shift of the month</span></summary><div class="in"><p class="sub">Colour = output as % of benchmark. Grey = machine stopped the whole shift.</p>
+<div class="hm" id="hm"></div><div class="scale">0 %<span></span>100 %</div></div></details>
 
 <style>
 .hh{display:grid;grid-template-columns:30px repeat(30,minmax(0,1fr));gap:1px;font-size:10px;color:var(--mute)}
@@ -94,8 +129,8 @@ section{padding:26px 0;border-top:1px solid var(--line)}
 .hh .d{height:auto;text-align:center;font-size:10px}
 .hh .sep{grid-column:1/-1;height:3px}
 </style>
-<section id="hourSec" hidden><h2>Every hour of the month</h2><p class="sub">One square per hour, days left to right, shift A at the top. Colour = output as % of benchmark. Grey = no shots that hour.</p>
-<div class="card"><div class="hh" id="hh"></div><div class="scale">0 %<span></span>100 %</div><p class="note" id="hourNote"></p></div></section>
+<details class="fold" id="hourSec" hidden><summary><span>Every hour of the month</span></summary><div class="in"><p class="sub">One square per hour, days left to right, shift A at the top. Colour = output as % of benchmark. Grey = no shots that hour.</p>
+<div class="card"><div class="hh" id="hh"></div><div class="scale">0 %<span></span>100 %</div><p class="note" id="hourNote"></p></div></div></details>
 
 <style>
 .rows{display:grid;gap:10px}
@@ -109,30 +144,38 @@ section{padding:26px 0;border-top:1px solid var(--line)}
 .card h3{margin:0 0 10px;font-size:16px}
 .note{font-size:13px;color:var(--mute);margin:10px 0 0}
 </style>
-<section><h2>Shifts compared</h2><p class="sub">Average shots per shift, and how much each shift loses in its first hour.</p>
+<details class="fold"><summary><span>Shifts compared</span></summary><div class="in"><p class="sub">Average shots per shift, and how much each shift loses in its first hour.</p>
 <div class="two"><div class="card"><h3>Average output</h3><div class="rows" id="shiftAvg"></div><p class="note" id="consist"></p></div>
-<div class="card"><h3>First-hour loss</h3><div class="rows" id="startLoss"></div><p class="note" id="startNote"></p></div></div></section>
+<div class="card"><h3>First-hour loss</h3><div class="rows" id="startLoss"></div><p class="note" id="startNote"></p></div></div></div></details>
 
-<section><h2 id="trendH">Daily output</h2><p class="sub">Bars = shots per day. Line = 7-day average.</p>
-<div class="card"><svg id="trend" width="100%" height="200" role="img" aria-label="Daily output for 30 days with 7-day average"></svg></div></section>
+<details class="fold"><summary><span id="trendH">Daily output</span></summary><div class="in"><p class="sub">Bars = shots per day. Line = 7-day average.</p>
+<div class="card"><svg id="trend" width="100%" height="200" role="img" aria-label="Daily output for 30 days with 7-day average"></svg></div></div></details>
 
-<section><h2>Weekdays and energy</h2><div class="two"><div class="card"><h3>Average shots by weekday</h3><div class="rows" id="dow"></div></div>
-<div class="card"><h3>Energy</h3><div id="energy"></div></div></div></section>
+<details class="fold"><summary><span>Weekdays and energy</span></summary><div class="in"><div class="two"><div class="card"><h3>Average shots by weekday</h3><div class="rows" id="dow"></div></div>
+<div class="card"><h3>Energy</h3><div id="energy"></div></div></div></div></details>
 
 <style>
 code{font-size:12px;overflow-wrap:anywhere;color:var(--mute)}
 </style>
-<section><h2>How it got to your phone</h2>
+<details class="fold"><summary><span>How it got to your phone</span></summary><div class="in">
 <p style="margin:0 0 8px">The controller packs the month into one QR code. This page decodes it on your phone; the numbers after the # in the link never reach the server.</p>
-<p class="note" id="qrinfo"></p></section>
-</div>
-
-<div id="shift" hidden>
-<section style="border-top:0"><div class="kpis" id="skpis"></div></section>
-<section><h2 id="sH">Shots per hour</h2><p class="sub">Dashed line = benchmark rate.</p><div class="card"><svg id="sChart" width="100%" height="220" role="img" aria-label="Shots per hour this shift"></svg></div>
-<p class="note" id="sNote"></p></section>
-</div>
+<p class="note" id="qrinfo"></p></div></details>
+<details class="fold"><summary><span id="sH">This shift, hour by hour</span></summary><div class="in"><div class="kpis" id="skpis" style="margin-bottom:12px"></div><p class="sub">Dashed line = benchmark rate.</p><div class="card"><svg id="sChart" width="100%" height="220" role="img" aria-label="Shots per hour this shift"></svg></div>
+<p class="note" id="sNote"></p></div></details>
 </main>
+<main class="wrap" id="mine" hidden style="padding-top:18px">
+<h2>My machines</h2><p class="sub">Saved on this phone only, from the reports you scanned. Nothing is sent to a server.</p>
+<div id="mineList"></div>
+<div class="acts"><button class="btn alt" id="expBtn" type="button">Back up history</button><label class="btn alt" for="impFile">Restore backup</label><input id="impFile" type="file" accept="application/json,.json" hidden></div>
+<p class="note" id="mineNote"></p>
+<div class="acts"><a class="btn" href="/S" id="sampleBtn">Open the sample report</a></div>
+</main>
+<dialog id="shareDlg"><h3>Share this report</h3><p>The link carries the whole report: whoever opens it sees the same page.</p>
+<div class="col"><a class="btn wa" id="waBtn" href="#" target="_blank" rel="noopener">Send on WhatsApp</a>
+<button class="btn alt" id="imgBtn" type="button">Share summary as image</button>
+<button class="btn alt" id="pdfBtn" type="button">Save as PDF</button>
+<button class="btn alt" id="linkBtn" type="button">Share or copy the link</button>
+<button class="btn alt" id="closeDlg" type="button">Close</button></div></dialog>
 <footer class="wrap" style="padding:20px 16px 40px;font-size:13px;color:var(--mute)">Vignan PLC · TouchPEL / SA50 / SA70 statistics viewer</footer>
 
 <script>
@@ -154,7 +197,7 @@ const kwhDay=hourly.map(r=>{const sh=r.flat().reduce((a,b)=>a+b,0),run=r.flat().
 // best 3-hour rate (controller computes)
 // ---------------- pack exactly as the controller would (bytes -> base64url) ----------------
 function pack(){const b=[];const u16=v=>b.push(v&255,v>>8&255);
- b.push(3);u16(50);u16(142);b.push(26,12,24,1); // version 3, model, serial, yy mm dd, current shift B=1
+ b.push(4);u16(200);u16(1);b.push(26,12,24,1); // version 4, model, serial, yy mm dd, current shift B=1
  u16(BENCH);
  hourly.forEach((r,di)=>{r.forEach(h=>u16(h.reduce((a,c)=>a+c,0)));const pr=r.map(h=>h.filter(v=>v>=BENCH*.2).length);b.push(pr[0]|pr[1]<<4,pr[2]);b.push(Math.min(255,Math.round(kwhDay[di]/2)))});
  for(let s=0;s<3;s++){let f=0,m=0,n=0;hourly.forEach(r=>{if(r[s][3]>0){f+=r[s][0];m+=(r[s][2]+r[s][3]+r[s][5])/3;n++}});u16(Math.round(f/n));u16(Math.round(m/n))}
@@ -164,6 +207,7 @@ function pack(){const b=[];const u16=v=>b.push(v&255,v>>8&255);
  b.push(6); // shift A start hour
  const lv=v=>v==0?0:BENCH==0?15:Math.max(1,Math.min(15,Math.floor((v*15+(BENCH>>1))/BENCH)));const fl=hourly.flat(2);
  for(let k=0;k<720;k+=2)b.push(lv(fl[k])|lv(fl[k+1])<<4); // v3: hourly levels
+ [0xF8,0xED,0xA3,0x7A].forEach(x=>b.push(x));[...'PV27-001PV27-MUMPV27-CAP'].forEach(c=>b.push(c.charCodeAt(0))); // v4: CPU ID, serial, machine, mould
  return toDigits(b)}
 // controller link format (version 3): every byte XOR key stream, then 2 bytes -> 5 digits, last byte -> 3 digits
 function keyStream(n){let x=0x5A17C3E9>>>0;const k=[];for(let i=0;i<n;i++){x=(Math.imul(x,1103515245)+12345)>>>0;k.push(x>>>16&255)}return k}
@@ -175,8 +219,10 @@ function unpack(t){let b;if(/^[0-9]+$/.test(t))b=fromDigits(t);else{const s=atob
  for(let i=0;i<DAYS;i++){const sh=[u16(),u16(),u16()];const x=u8(),y=u8();o.days.push({sh,prod:[x&15,x>>4,y&15],kwh:u8()*2})}
  o.first=[];o.mid=[];for(let s=0;s<3;s++){o.first.push(u16());o.mid.push(u16())}
  o.bestHr={v:u16(),d:u8(),h:u8()};o.stretch={len:u16(),start:u16()};o.now=[];for(let k=0;k<8;k++)o.now.push(u16());o.ss=o.ver>=2?u8():6;
- if(o.ver>=3&&b.length>=p+360){o.lv=[];for(let k=0;k<360;k++){const x=u8();o.lv.push(x&15,x>>4)}}return o}
-const LIVE=location.hash.length>10;const payload=LIVE?location.hash.slice(1):pack();const D=unpack(payload);
+ if(o.ver>=3&&b.length>=p+360){o.lv=[];for(let k=0;k<360;k++){const x=u8();o.lv.push(x&15,x>>4)}}
+ if(o.ver>=4&&b.length>=p+28){const id=u16()|u16()<<16;o.cpuid=id>>>0;const tx=()=>{let t='';for(let k=0;k<8;k++){const c=u8();t+=c>=32&&c<127?String.fromCharCode(c):' '}return t.trim()};o.sn=tx();o.name=tx();o.mould=tx()}
+ return o}
+const LIVE=location.hash.length>10&&location.hash!='#sample';const payload=LIVE?location.hash.slice(1):pack();const D=unpack(payload);
 if(LIVE){end=new Date(2000+D.yy,D.mm-1,D.dd);days.length=0;for(let i=DAYS-1;i>=0;i--){const d=new Date(end);d.setDate(end.getDate()-i);days.push(d)}}
 const HH=h=>String((h%24+24)%24).padStart(2,'0');for(let s=0;s<3;s++)SHT[s]=HH(D.ss+8*s)+'–'+HH(D.ss+8*s+8);
 const MODEL={50:'SA50',70:'SA70',200:'TouchPEL 2-Platen'}[D.model]||('Model '+D.model);
@@ -184,7 +230,9 @@ const CUR=SH[Math.min(2,D.cur)];
 const $=id=>document.getElementById(id),fmt=n=>Math.round(n).toLocaleString('en-IN'),dstr=d=>d.toLocaleDateString('en-IN',{day:'numeric',month:'short'}),wd=d=>d.toLocaleDateString('en-IN',{weekday:'short'});
 if(LIVE){$('sampleNote').hidden=true}$('mtag').textContent={50:'SA50',70:'SA70',200:'TouchPEL'}[D.model]||MODEL;
 const per8=D.bench*8;
-$('mach').innerHTML=[MODEL+' · Serial '+D.serial].concat(LIVE?[]:['Mould: CAP-28MM (sample)'],['Shifts A '+SHT[0]+' · B '+SHT[1]+' · C '+SHT[2],'Up to '+dstr(end)]).map(t=>`<span>${t}</span>`).join('');
+const hex=v=>v.toString(16).toUpperCase().padStart(8,'0');const idTxt=D.cpuid?hex(D.cpuid).slice(0,4)+'-'+hex(D.cpuid).slice(4):'';
+$('mach').innerHTML=(D.ver>=4?[D.name||'Unnamed machine',MODEL+(D.sn?' · Serial '+D.sn:''),D.mould?'Mould '+D.mould:'',idTxt?'ID '+idTxt:'']:[MODEL+' · Serial '+D.serial]).filter(t=>t).concat(['Shifts A '+SHT[0]+' · B '+SHT[1]+' · C '+SHT[2],'Up to '+dstr(end)]).map(t=>`<span>${t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}</span>`).join('');
+if(D.ver>=4&&D.name)document.title=D.name+' · Machine statistics';
 const shiftTot=D.days.flatMap(d=>d.sh),total=shiftTot.reduce((a,b)=>a+b,0);
 const dayTot=D.days.map(d=>d.sh.reduce((a,b)=>a+b,0));
 const work=dayTot.filter(v=>v>0).length;
@@ -235,7 +283,7 @@ const kwh=D.days.reduce((a,d)=>a+d.kwh,0),eff=D.days.map((d,i)=>dayTot[i]>1000?d
 $('energy').innerHTML=`<div class="big">${fmt(kwh)} kWh</div><p class="note" style="margin-top:4px">${(kwh/total*1000).toFixed(1)} kWh per 1,000 shots this month</p>
 <div class="rows" style="margin-top:12px">${bar('Best day',eb,ew,'#1f7a4d',eb.toFixed(1))}${bar('Worst day',ew,ew,'#b3261e',ew.toFixed(1))}</div><p class="note">kWh per 1,000 shots. Worst days are usually the ones with long idle heating.</p>`;
 const url=location.origin.startsWith('http')?location.origin+location.pathname+'#'+payload:'https://q.vignanplc.in/S#'+payload;
-$('qrinfo').innerHTML=`Data format version ${D.ver}${D.ver>=3?' (hour by hour)':''} · link ${url.length} characters.<br><code>${url.slice(0,64)}…</code>`;
+$('qrinfo').innerHTML=`Data format version ${D.ver}${D.ver>=4?' (hour by hour, machine identity)':D.ver>=3?' (hour by hour)':''} · link ${url.length} characters.<br><code>${url.slice(0,64)}…</code>`;
 // hour by hour (version 3)
 if(D.lv){$('hourSec').hidden=false;let h='<div></div>'+days.map((d,i)=>`<div class="d">${i%5==0||i==DAYS-1?d.getDate():''}</div>`).join('');
  for(let r=0;r<24;r++){if(r==8||r==16)h+='<div class="sep"></div>';h+=`<div class="lab">${r%8==0?SH[r/8]+' '+HH(D.ss+r):(r%2==0?HH(D.ss+r):'')}</div>`;
@@ -253,8 +301,87 @@ const sc=$('sChart');const sdraw=()=>{if(sc.clientWidth<60)return;const W=sc.cli
  const by=H-24-D.bench/mx*(H-40);g+=`<line x1="30" x2="${W}" y1="${by}" y2="${by}" stroke="#d8b265" stroke-width="2" stroke-dasharray="6 4"/><text x="0" y="${by+4}" font-size="10" fill="currentColor">${D.bench}</text>`;sc.innerHTML=g};
 const ro2=new ResizeObserver(sdraw);ro2.observe(sc);
 $('sNote').textContent=`Amber hours ran below 70 % of benchmark: small stops or a slow cycle.`;
-const tab=m=>{$('month').hidden=m!='M';$('shift').hidden=m!='S';$('tM').setAttribute('aria-selected',m=='M');$('tS').setAttribute('aria-selected',m=='S')};
-$('tM').addEventListener('click',()=>tab('M'));$('tS').addEventListener('click',()=>tab('S'));
+// ================= summary card, share, history on this phone =================
+const capPct=Math.round(total/(D.bench*schedH)*100)||0;
+const trTxt=isFinite(tr)?(tr>=0?'▲ ':'▼ ')+Math.abs(tr).toFixed(1)+' %':'–';
+const nowPct=D.bench?Math.round(nt/(D.bench*8)*100):0;
+const kwh1k=total?(D.days.reduce((a,d)=>a+d.kwh,0)/total*1000):0;
+$('lead').hidden=true;
+const SG=(l,v,s2)=>`<div><small>${l}</small><b>${v}</b><span>${s2}</span></div>`;
+$('sg').innerHTML=SG('Shots, 30 days',fmt(total),fmt(total/Math.max(1,work))+' per working day')+SG('Capacity used',capPct+' %','of its own best rate')+
+ SG('This week',`<span class="${tr>=0?'up':'dn'}" style="font-size:inherit">${trTxt}</span>`,'vs the 3 weeks before')+SG('Shift '+CUR+' now',fmt(nt),nowPct+' % of benchmark');
+$('sH').textContent='Shift '+CUR+', hour by hour';
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const toast=t=>{const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)};
+const mName=D.ver>=4?(D.name||'Unnamed machine'):MODEL;
+const shareText=`${mName} · ${MODEL}${D.sn?' · '+D.sn:''}\nLast 30 days: ${fmt(total)} shots, ${capPct} % of capacity, this week ${trTxt}.\n${$('headline').textContent}.`;
+// ---- share dialog
+const dlg=$('shareDlg');
+$('shareBtn').addEventListener('click',()=>{$('waBtn').href='https://wa.me/?text='+encodeURIComponent(shareText+'\nFull report: '+url);dlg.showModal()});
+$('closeDlg').addEventListener('click',()=>dlg.close());
+$('linkBtn').addEventListener('click',async()=>{try{if(navigator.share){await navigator.share({title:mName+' · production report',text:shareText,url});return}}catch(e){if(e.name=='AbortError')return}
+ try{await navigator.clipboard.writeText(url);toast('Link copied')}catch(e){prompt('Copy the link',url)}});
+$('pdfBtn').addEventListener('click',()=>{dlg.close();setTimeout(()=>window.print(),150)});
+let openState=[];addEventListener('beforeprint',()=>{const f=[...document.querySelectorAll('details.fold')];openState=f.map(x=>x.open);f.forEach(x=>{if(!x.hidden)x.open=true})});
+addEventListener('afterprint',()=>{document.querySelectorAll('details.fold').forEach((x,i)=>x.open=!!openState[i])});
+function cardPNG(){const W=1080,H=1080,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');const F=(w,z)=>`${w} ${z}px Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif`;
+ g.fillStyle='#f4f1e6';g.fillRect(0,0,W,H);const gr=g.createLinearGradient(0,0,0,330);gr.addColorStop(0,'#1c2c66');gr.addColorStop(1,'#22398a');g.fillStyle=gr;g.fillRect(0,0,W,330);
+ g.fillStyle='#cfd5ee';g.font=F(600,30);g.fillText('Vignan PLC · Production report',60,80);
+ g.fillStyle='#fff';g.font=F(800,76);g.fillText(mName.slice(0,18),60,180);
+ g.font=F(500,30);g.fillStyle='#dfe3f3';g.fillText([MODEL,D.sn?'Serial '+D.sn:'',D.mould?'Mould '+D.mould:''].filter(x=>x).join('  ·  ').slice(0,60),60,240);
+ g.fillText('30 days up to '+dstr(end),60,290);
+ const wrap=(t,x,y,mw,lh)=>{const w=t.split(' ');let l='';for(const p of w){const tt=l?l+' '+p:p;if(g.measureText(tt).width>mw&&l){g.fillText(l,x,y);y+=lh;l=p}else l=tt}g.fillText(l,x,y);return y};
+ g.fillStyle='#141a33';g.font=F(800,44);let y=wrap($('headline').textContent,60,410,960,54);
+ const box=(i,l,v,s2,col)=>{const x=60+(i%2)*490,yy=y+50+Math.floor(i/2)*250;g.fillStyle='#fff';g.beginPath();g.roundRect(x,yy,470,220,28);g.fill();
+  g.fillStyle='#4f5674';g.font=F(600,28);g.fillText(l,x+32,yy+56);g.fillStyle=col||'#141a33';g.font=F(800,68);g.fillText(v,x+32,yy+138);g.fillStyle='#4f5674';g.font=F(500,26);g.fillText(s2,x+32,yy+188)};
+ box(0,'Shots, 30 days',fmt(total),fmt(total/Math.max(1,work))+' per working day');box(1,'Capacity used',capPct+' %','of its own best rate');
+ box(2,'This week',trTxt,'vs the 3 weeks before',tr>=0?'#1f7a4d':'#b3261e');box(3,'Shift '+CUR+' now',fmt(nt),nowPct+' % of benchmark');
+ g.fillStyle='#4f5674';g.font=F(500,26);g.fillText('Scan the QR code on the controller for the full report · q.vignanplc.in',60,H-50);
+ return new Promise(r=>c.toBlob(r,'image/png'))}
+$('imgBtn').addEventListener('click',async()=>{const b=await cardPNG();const f=new File([b],(mName.replace(/[^A-Za-z0-9-]+/g,'_')||'report')+'_report.png',{type:'image/png'});
+ try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:shareText});return}}catch(e){if(e.name=='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f.name;document.body.appendChild(a);a.click();a.remove();toast('Image saved')});
+// ---- history on this phone (localStorage; nothing leaves the phone)
+const SK='vignanplc.history.v1';
+const load=()=>{try{const o=JSON.parse(localStorage.getItem(SK)||'{}');return o&&o.m?o:{v:1,m:{}}}catch(e){return {v:1,m:{}}}};
+const store=o=>{try{localStorage.setItem(SK,JSON.stringify(o));return true}catch(e){return false}};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const key=D.cpuid?D.model+'-'+hex(D.cpuid):D.model+'-s'+(D.sn||D.serial);
+function saveScan(){const o=load();const m=o.m[key]||{days:{},scans:[]};
+ Object.assign(m,{model:D.model,modelName:MODEL,cpuid:D.cpuid||0,sn:D.sn||String(D.serial),name:D.ver>=4?D.name:'',mould:D.mould||'',upTo:iso(end),payload});
+ D.days.forEach((d,i)=>{m.days[iso(days[i])]=[d.sh[0],d.sh[1],d.sh[2],d.kwh,D.bench]});
+ const t=new Date().toISOString().slice(0,16);if(m.scans[m.scans.length-1]?.slice(0,13)!=t.slice(0,13))m.scans.push(t);m.scans=m.scans.slice(-500);
+ m.last=t;o.m[key]=m;const ok=store(o);if(ok&&navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});return ok?m:null}
+function histView(m){const ds=Object.keys(m.days).sort();if(!ds.length)return;const first=ds[0];
+ $('hist').hidden=false;
+ const months={};ds.forEach(k=>{const r=m.days[k],mo=k.slice(0,7);(months[mo]=months[mo]||{s:0,n:0,k:0});months[mo].s+=r[0]+r[1]+r[2];months[mo].n++;months[mo].k+=r[3]});
+ const mk=Object.keys(months).sort();const md=n=>new Date(+n.slice(0,4),+n.slice(5,7)-1,1).toLocaleDateString('en-IN',{month:'short',year:'numeric'});
+ let line=`${ds.length} days saved since ${new Date(first).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})} · ${m.scans.length} scan${m.scans.length>1?'s':''}`;
+ let cmp='';if(mk.length>=2&&months[mk[mk.length-1]].n>=7&&months[mk[mk.length-2]].n>=7){const a=months[mk[mk.length-1]],b=months[mk[mk.length-2]];const ch=(a.s/a.n)/(b.s/b.n)*100-100;cmp=` ${md(mk[mk.length-1])} is running ${ch>=0?'▲':'▼'} ${Math.abs(ch).toFixed(1)} % per day vs ${md(mk[mk.length-2])}.`}
+ $('hist').innerHTML=`<h3>Saved on this phone</h3><p>${line}.${cmp}${ds.length<=31?' Scan again next week to build history beyond 30 days.':''}</p>`;
+ if(ds.length>31){$('histSec').hidden=false;const last=mk.slice(-6),mx=Math.max(...last.map(k=>months[k].s/months[k].n));
+  $('histBody').innerHTML=`<p class="sub">Average shots per day and energy per 1,000 shots, by month (days you have scanned).</p><div class="rows">`+last.map(k=>{const v=months[k].s/months[k].n;return bar(md(k),v,mx,k==mk[mk.length-1]?'#1c2c66':'#8ea0d8',fmt(v))}).join('')+`</div><div class="rows" style="margin-top:14px">`+
+  last.map(k=>{const v=months[k].s?months[k].k/months[k].s*1000:0;return `<div class="row" style="grid-template-columns:86px minmax(0,1fr) auto"><span>${md(k)}</span><span class="note" style="margin:0">${months[k].n} day${months[k].n==1?'':'s'}</span><b>${v.toFixed(1)} kWh / 1,000</b></div>`}).join('')+`</div>`+
+  `<div class="acts"><button class="btn alt" id="forget" type="button">Forget this machine</button></div>`;
+  $('forget').addEventListener('click',()=>{if(!confirm('Delete the saved history of this machine from this phone?'))return;const o=load();delete o.m[key];store(o);location.reload()})}}
+if(LIVE){const m=saveScan();if(m)histView(m);else{$('hist').hidden=false;$('hist').innerHTML='<h3>Not saved</h3><p>This browser does not allow saving (private mode?). The report still works.</p>'}}
+// ---- my machines
+const iOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1);
+function mineView(){const o=load(),ms=Object.entries(o.m).sort((a,b)=>(b[1].last||'').localeCompare(a[1].last||''));
+ $('mineList').innerHTML=ms.length?ms.map(([k,m])=>{const ds=Object.keys(m.days).sort().slice(-30);const t=ds.reduce((a,d)=>a+m.days[d][0]+m.days[d][1]+m.days[d][2],0);
+  return `<a class="mrow" href="/S#${m.payload}"><span><b>${esc(m.name||'Unnamed machine')}</b><small>${esc(m.modelName||'')}${m.sn?' · '+esc(m.sn):''}${m.mould?' · '+esc(m.mould):''}</small></span><span style="text-align:right"><b>${fmt(t)}</b><small>shots, 30 days to ${esc(m.upTo||'')}</small></span></a>`}).join('')
+  :'<p class="sub">No machines yet. Scan the QR code on a controller\'s production report page.</p>';
+ $('mineNote').textContent=(iOS?'On iPhone, Safari clears saved data if this site is not opened for 7 days of use: scan at least weekly, or back up. ':'')+'Clearing the browser data also deletes this history.'}
+$('mineBtn').addEventListener('click',()=>{mineView();$('report').hidden=true;$('sum').parentNode.hidden=true;$('mach').hidden=true;$('sampleNote').hidden=true;$('mine').hidden=false;document.title='My machines · Vignan PLC';scrollTo(0,0)});
+$('expBtn').addEventListener('click',async()=>{const b=new Blob([JSON.stringify(load())],{type:'application/json'});const f=new File([b],'vignanplc-history-'+iso(new Date())+'.json',{type:'application/json'});
+ try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Machine history backup'});return}}catch(e){if(e.name=='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f.name;document.body.appendChild(a);a.click();a.remove();toast('Backup saved')});
+$('impFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(!x||!x.m)throw 0;const o=load();let n=0;
+ for(const[k,m]of Object.entries(x.m)){const c=o.m[k];if(!c){o.m[k]=m}else{Object.assign(c.days,m.days);c.scans=[...new Set([...(c.scans||[]),...(m.scans||[])])].sort().slice(-500);if((m.last||'')>(c.last||'')){const d=c.days;Object.assign(c,m,{days:d,scans:c.scans})}}n++}
+ store(o);mineView();toast(n+' machine'+(n==1?'':'s')+' restored')}catch(err){toast('Not a history backup file')}});
+addEventListener('hashchange',()=>location.reload());
+if(!LIVE&&location.hash!='#sample'&&Object.keys(load().m).length)$('mineBtn').click();
+$('sampleBtn').href='/S#sample';
 }
 </script>
 </body>
