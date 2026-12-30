@@ -72,6 +72,7 @@ Edit the files in GitHub, or upload new ones. Render redeploys within about a mi
   - overlapping days are merged, so a scan every few weeks builds months of history
   - shows month-by-month shots per day and kWh per 1,000 shots, and this month against last month
   - "Forget this machine" deletes one machine's history
+  - **Changing the storage format:** bump `HV` and `SK` in `viewer.html`, add the old key to `OLDK`, and add an upgrade step `UPG[old version]`. On the first visit the old data is upgraded and copied to the new key, and old backup files are upgraded on restore. The v1 → v2 step is already in place.
 - **My machines:**
   - `/S` with no link data lists the machines saved on the phone; `/S#sample` always opens the sample report
   - "Back up history" saves the history as a JSON file (share or download); "Restore backup" merges it back in
