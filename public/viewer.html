@@ -173,7 +173,7 @@ code{font-size:12px;overflow-wrap:anywhere;color:var(--mute)}
 <button class="btn alt" id="pdfBtn" type="button">Save as PDF</button>
 <button class="btn alt" id="linkBtn" type="button">Share or copy the link</button>
 <button class="btn alt" id="closeDlg" type="button">Close</button></div></dialog>
-<footer class="wrap" style="padding:20px 16px 40px;font-size:13px;color:var(--mute)">Vignan PLC · SA50 / SA70 / 2-Platen statistics viewer</footer>
+<footer class="wrap" style="padding:20px 16px 40px;font-size:13px;color:var(--mute)">Vignan PLC · SA50 / SA70 / TouchPEL 2-Platen statistics viewer</footer>
 
 <script>
 {
@@ -223,10 +223,10 @@ function unpack(t){let b;if(/^[0-9]+$/.test(t))b=fromDigits(t);else{const s=atob
 const LIVE=location.hash.length>10&&location.hash!='#sample';const payload=LIVE?location.hash.slice(1):pack();const D=unpack(payload);
 if(LIVE){end=new Date(2000+D.yy,D.mm-1,D.dd);days.length=0;for(let i=DAYS-1;i>=0;i--){const d=new Date(end);d.setDate(end.getDate()-i);days.push(d)}}
 const HH=h=>String((h%24+24)%24).padStart(2,'0');const SI=[...Array(D.n).keys()],LH=D.L;SHT.length=0;SI.forEach(s=>SHT.push(HH(D.ss+LH*s)+'–'+HH(D.ss+LH*s+LH)));
-const MODEL={50:'SA50',70:'SA70',200:'2-Platen'}[D.model]||('Model '+D.model);
+const MODEL={50:'SA50',70:'SA70',200:'TouchPEL 2-Platen'}[D.model]||('Model '+D.model);
 const CUR=SH[Math.min(D.n-1,D.cur)];
 const $=id=>document.getElementById(id),fmt=n=>Math.round(n).toLocaleString('en-IN'),dstr=d=>d.toLocaleDateString('en-IN',{day:'numeric',month:'short'}),wd=d=>d.toLocaleDateString('en-IN',{weekday:'short'});
-if(LIVE){$('sampleNote').hidden=true}$('mtag').textContent={50:'SA50',70:'SA70',200:'2-Platen'}[D.model]||MODEL;
+if(LIVE){$('sampleNote').hidden=true}$('mtag').textContent={50:'SA50',70:'SA70',200:'TouchPEL 2-Platen'}[D.model]||MODEL;
 const per8=D.bench*LH; // benchmark per shift
 const hex=v=>v.toString(16).toUpperCase().padStart(8,'0');const idTxt=D.cpuid?hex(D.cpuid).slice(0,4)+'-'+hex(D.cpuid).slice(4):'';
 $('mach').innerHTML=(D.ver>=4?[D.name||'Unnamed machine',MODEL+(D.sn?' · Serial '+D.sn:''),D.mould?'Mould '+D.mould:'',idTxt?'ID '+idTxt:'']:[MODEL+' · Serial '+D.serial]).filter(t=>t).concat([D.n+' shifts: '+SI.map(s=>SH[s]+' '+SHT[s]).join(' · '),'Up to '+dstr(end)]).map(t=>`<span>${t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}</span>`).join('');
@@ -465,7 +465,7 @@ if(LIVE){const m=saveScan();if(m)histView(m);else{$('hist').hidden=false;$('hist
 const iOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1);
 function mineView(){const o=load(),ms=Object.entries(o.m).sort((a,b)=>(b[1].last||'').localeCompare(a[1].last||''));
  $('mineList').innerHTML=ms.length?ms.map(([k,m])=>{const ds=Object.keys(m.days).sort().slice(-30);const t=ds.reduce((a,d)=>a+m.days[d][0],0);
-  return `<a class="mrow" href="/S#${m.payload}"><span><b>${esc(m.name||'Unnamed machine')}</b><small>${esc(m.modelName||'')}${m.sn?' · '+esc(m.sn):''}${m.mould?' · '+esc(m.mould):''}</small></span><span style="text-align:right"><b>${fmt(t)}</b><small>shots, 30 days to ${esc(m.upTo||'')}</small></span></a>`}).join('')
+  return `<a class="mrow" href="/S#${m.payload}"><span><b>${esc(m.name||'Unnamed machine')}</b><small>${esc(Number(m.model)===200&&m.modelName==='2-Platen'?'TouchPEL 2-Platen':(m.modelName||''))}${m.sn?' · '+esc(m.sn):''}${m.mould?' · '+esc(m.mould):''}</small></span><span style="text-align:right"><b>${fmt(t)}</b><small>shots, 30 days to ${esc(m.upTo||'')}</small></span></a>`}).join('')
   :'<p class="sub">No machines yet. Scan the QR code on a controller\'s production report page.</p>';
  $('mineNote').textContent=(iOS?'On iPhone, Safari clears saved data if this site is not opened for 7 days of use: scan at least weekly, or back up. ':'')+'Clearing the browser data also deletes this history.'}
 $('mineBtn').addEventListener('click',()=>{mineView();$('report').hidden=true;$('sum').parentNode.hidden=true;$('mach').hidden=true;$('sampleNote').hidden=true;$('mine').hidden=false;document.title='My machines · Vignan PLC';scrollTo(0,0)});
