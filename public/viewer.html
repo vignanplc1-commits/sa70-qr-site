@@ -157,9 +157,6 @@ dialog h3{margin:0 0 4px}dialog p{margin:0 0 12px;color:var(--mute);font-size:13
 <style>
 code{font-size:12px;overflow-wrap:anywhere;color:var(--mute)}
 </style>
-<details class="fold"><summary><span>How it got to your phone</span></summary><div class="in">
-<p style="margin:0 0 8px">The controller packs the month into one QR code. This page decodes it on your phone; the numbers after the # in the link never reach the server.</p>
-<p class="note" id="qrinfo"></p></div></details>
 <details class="fold"><summary><span id="sH">This shift, hour by hour</span></summary><div class="in"><div class="kpis" id="skpis" style="margin-bottom:12px"></div><p class="sub">Dashed line = benchmark rate.</p><div class="card"><svg id="sChart" width="100%" height="220" role="img" aria-label="Shots per hour this shift"></svg></div>
 <p class="note" id="sNote"></p></div></details>
 </main>
@@ -170,13 +167,13 @@ code{font-size:12px;overflow-wrap:anywhere;color:var(--mute)}
 <p class="note" id="mineNote"></p>
 <div class="acts"><a class="btn" href="/S" id="sampleBtn">Open the sample report</a></div>
 </main>
-<dialog id="shareDlg"><h3>Share this report</h3><p>The link carries the whole report: whoever opens it sees the same page.</p>
-<div class="col"><a class="btn wa" id="waBtn" href="#" target="_blank" rel="noopener">Send on WhatsApp</a>
+<dialog id="shareDlg"><h3>Share this report</h3><p>WhatsApp gets the report as a PDF file.</p>
+<div class="col"><button class="btn wa" id="waBtn" type="button">Send PDF on WhatsApp</button>
 <button class="btn alt" id="imgBtn" type="button">Share summary as image</button>
 <button class="btn alt" id="pdfBtn" type="button">Save as PDF</button>
 <button class="btn alt" id="linkBtn" type="button">Share or copy the link</button>
 <button class="btn alt" id="closeDlg" type="button">Close</button></div></dialog>
-<footer class="wrap" style="padding:20px 16px 40px;font-size:13px;color:var(--mute)">Vignan PLC · TouchPEL / SA50 / SA70 statistics viewer</footer>
+<footer class="wrap" style="padding:20px 16px 40px;font-size:13px;color:var(--mute)">Vignan PLC · SA50 / SA70 / 2-Platen statistics viewer</footer>
 
 <script>
 {
@@ -226,10 +223,10 @@ function unpack(t){let b;if(/^[0-9]+$/.test(t))b=fromDigits(t);else{const s=atob
 const LIVE=location.hash.length>10&&location.hash!='#sample';const payload=LIVE?location.hash.slice(1):pack();const D=unpack(payload);
 if(LIVE){end=new Date(2000+D.yy,D.mm-1,D.dd);days.length=0;for(let i=DAYS-1;i>=0;i--){const d=new Date(end);d.setDate(end.getDate()-i);days.push(d)}}
 const HH=h=>String((h%24+24)%24).padStart(2,'0');const SI=[...Array(D.n).keys()],LH=D.L;SHT.length=0;SI.forEach(s=>SHT.push(HH(D.ss+LH*s)+'–'+HH(D.ss+LH*s+LH)));
-const MODEL={50:'SA50',70:'SA70',200:'TouchPEL 2-Platen'}[D.model]||('Model '+D.model);
+const MODEL={50:'SA50',70:'SA70',200:'2-Platen'}[D.model]||('Model '+D.model);
 const CUR=SH[Math.min(D.n-1,D.cur)];
 const $=id=>document.getElementById(id),fmt=n=>Math.round(n).toLocaleString('en-IN'),dstr=d=>d.toLocaleDateString('en-IN',{day:'numeric',month:'short'}),wd=d=>d.toLocaleDateString('en-IN',{weekday:'short'});
-if(LIVE){$('sampleNote').hidden=true}$('mtag').textContent={50:'SA50',70:'SA70',200:'TouchPEL'}[D.model]||MODEL;
+if(LIVE){$('sampleNote').hidden=true}$('mtag').textContent={50:'SA50',70:'SA70',200:'2-Platen'}[D.model]||MODEL;
 const per8=D.bench*LH; // benchmark per shift
 const hex=v=>v.toString(16).toUpperCase().padStart(8,'0');const idTxt=D.cpuid?hex(D.cpuid).slice(0,4)+'-'+hex(D.cpuid).slice(4):'';
 $('mach').innerHTML=(D.ver>=4?[D.name||'Unnamed machine',MODEL+(D.sn?' · Serial '+D.sn:''),D.mould?'Mould '+D.mould:'',idTxt?'ID '+idTxt:'']:[MODEL+' · Serial '+D.serial]).filter(t=>t).concat([D.n+' shifts: '+SI.map(s=>SH[s]+' '+SHT[s]).join(' · '),'Up to '+dstr(end)]).map(t=>`<span>${t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}</span>`).join('');
@@ -285,7 +282,6 @@ $('energy').innerHTML=`<div class="big">${fmt(kwh)} kWh</div><p class="note" sty
 <div class="rows" style="margin-top:12px">${bar('Best day',eb,ew,'#1f7a4d',eb.toFixed(1))}${bar('Worst day',ew,ew,'#b3261e',ew.toFixed(1))}</div><p class="note">kWh per 1,000 shots. Worst days are usually the ones with long idle heating.</p>`;
 if(!kwh)$('energy').innerHTML='<p class="note" style="margin:0">No energy meter readings in this report: the controller has no energy meter connected.</p>';
 const url=location.origin.startsWith('http')?location.origin+location.pathname+'#'+payload:'https://q.vignanplc.in/S#'+payload;
-$('qrinfo').innerHTML=`Data format version ${D.ver}${D.ver>=4?' (hour by hour, machine identity)':D.ver>=3?' (hour by hour)':''} · link ${url.length} characters.<br><code>${url.slice(0,64)}…</code>`;
 // hour by hour (version 3)
 if(D.lv){$('hourSec').hidden=false;let h='<div></div>'+days.map((d,i)=>`<div class="d">${i%5==0||i==DAYS-1?d.getDate():''}</div>`).join('');
  for(let r=0;r<24;r++){if(r>0&&r%LH==0)h+='<div class="sep"></div>';h+=`<div class="lab">${r%LH==0?SH[r/LH]+' '+HH(D.ss+r):(r%2==0?HH(D.ss+r):'')}</div>`;
@@ -319,11 +315,104 @@ const mName=D.ver>=4?(D.name||'Unnamed machine'):MODEL;
 const shareText=`${mName} · ${MODEL}${D.sn?' · '+D.sn:''}\nLast 30 days: ${fmt(total)} shots, ${capPct} % of capacity, this week ${trTxt}.\n${$('headline').textContent}.`;
 // ---- share dialog
 const dlg=$('shareDlg');
-$('shareBtn').addEventListener('click',()=>{$('waBtn').href='https://wa.me/?text='+encodeURIComponent(shareText+'\nFull report: '+url);dlg.showModal()});
+$('shareBtn').addEventListener('click',()=>dlg.showModal());
 $('closeDlg').addEventListener('click',()=>dlg.close());
 $('linkBtn').addEventListener('click',async()=>{try{if(navigator.share){await navigator.share({title:mName+' · production report',text:shareText,url});return}}catch(e){if(e.name=='AbortError')return}
  try{await navigator.clipboard.writeText(url);toast('Link copied')}catch(e){prompt('Copy the link',url)}});
-$('pdfBtn').addEventListener('click',()=>{dlg.close();setTimeout(()=>window.print(),150)});
+// ---- the report as a PDF file (built here, no library: the site's CSP allows no outside scripts)
+const pdfName=()=>(mName.replace(/[^A-Za-z0-9-]+/g,'_')||'report')+'_report_'+end.getFullYear()+String(end.getMonth()+1).padStart(2,'0')+String(end.getDate()).padStart(2,'0')+'.pdf';
+function reportPDF(){
+ const PW=595.28,PH=841.89,M=36,CW=PW-2*M;const pages=[];let o='',y=0,pg=0;
+ const WA={'–':'\x96','—':'\x97','·':'\xb7','…':'\x85','’':'\x92','‘':'\x91','“':'\x93','”':'\x94','×':'\xd7','≥':'>=','≤':'<=','₹':'Rs','▲':'+','▼':'-','≈':'~','\u00a0':' ','\u202f':' '};
+ const enc=t=>[...String(t)].map(c=>WA[c]??(c.charCodeAt(0)<256?c:'?')).join('');
+ const HW=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+ const tw=(t,z,bd)=>{let w=0;for(const c of enc(t)){const k=c.charCodeAt(0);w+=k>=32&&k<127?HW[k-32]:(c=='\xb7'?278:556)}return w*z/1000*(bd?1.06:1)};
+ const rgb=h=>{h=h.replace('#','');if(h.length==3)h=[...h].map(x=>x+x).join('');return [0,2,4].map(i=>(parseInt(h.substr(i,2),16)/255).toFixed(3)).join(' ')};
+ const f2=n=>(+n).toFixed(2);
+ const T=(t,x,yy,z,c='#141a33',bd=false,al='l')=>{const s2=enc(t).replace(/[\\()]/g,'\\$&');const w=tw(t,z,bd);if(al=='r')x-=w;else if(al=='c')x-=w/2;o+=`BT /${bd?'F2':'F1'} ${z} Tf ${rgb(c)} rg ${f2(x)} ${f2(PH-yy)} Td (${s2}) Tj ET\n`};
+ const R=(x,yy,w,h,c)=>{if(w<=0||h<=0)return;o+=`${rgb(c)} rg ${f2(x)} ${f2(PH-yy-h)} ${f2(w)} ${f2(h)} re f\n`};
+ const RR=(x,yy,w,h,r,c,line)=>{const k=r*.5523,Y=PH-yy-h;o+=`${rgb(c)} rg ${f2(x+r)} ${f2(Y)} m ${f2(x+w-r)} ${f2(Y)} l ${f2(x+w-r+k)} ${f2(Y)} ${f2(x+w)} ${f2(Y+r-k)} ${f2(x+w)} ${f2(Y+r)} c ${f2(x+w)} ${f2(Y+h-r)} l ${f2(x+w)} ${f2(Y+h-r+k)} ${f2(x+w-r+k)} ${f2(Y+h)} ${f2(x+w-r)} ${f2(Y+h)} c ${f2(x+r)} ${f2(Y+h)} l ${f2(x+r-k)} ${f2(Y+h)} ${f2(x)} ${f2(Y+h-r+k)} ${f2(x)} ${f2(Y+h-r)} c ${f2(x)} ${f2(Y+r)} l ${f2(x)} ${f2(Y+r-k)} ${f2(x+r-k)} ${f2(Y)} ${f2(x+r)} ${f2(Y)} c ${line?rgb(line)+' RG 0.8 w b':'f'}\n`};
+ const L=(pts,c,w,dash)=>{o+=`${dash?'[4 3] 0 d ':''}${rgb(c)} RG ${w} w `+pts.map((p,i)=>`${f2(p[0])} ${f2(PH-p[1])} ${i?'l':'m'}`).join(' ')+` S${dash?' [] 0 d':''}\n`};
+ const wrapT=(t,x,yy,mw,z,c,bd,lh)=>{let l='';for(const w of String(t).split(' ')){const tt=l?l+' '+w:w;if(tw(tt,z,bd)>mw&&l){T(l,x,yy,z,c,bd);yy+=lh;l=w}else l=tt}if(l){T(l,x,yy,z,c,bd);yy+=lh}return yy};
+ const newPage=()=>{if(o)pages.push(o);o='';pg++;y=M;if(pg>1){T(mName+' · production report · 30 days up to '+dstr(end),M,M+8,8.5,'#4f5674');R(M,M+14,CW,.6,'#d9d4c3');y=M+30}};
+ const need=h=>{if(y+h>PH-M-20)newPage()};
+ const fit=(t,z,bd,mw)=>{t=String(t);while(t.length>1&&tw(t,z,bd)>mw)t=t.slice(0,-1);return t};
+ const H2=(t,sub,keep=0)=>{need((sub?60:44)+keep);T(t,M,y+14,13.5,'#1c2c66',true);y+=22;if(sub){y=wrapT(sub,M,y+8,CW,9,'#4f5674',false,12)-2}else y+=2};
+ const barRow=(l,v,max,c,t,x,w,yy)=>{T(l,x,yy+10,9.5,'#141a33');RR(x+70,yy,w-120,13,3,'#e7e2d2');if(v>0)RR(x+70,yy,Math.max(4,Math.min(1,v/max)*(w-120)),13,3,c);T(t,x+w,yy+10,9.5,'#141a33',true,'r')};
+ const txt=(sel,el)=>(el||document).querySelector(sel)?.textContent.trim()||'';
+ newPage();
+ // header band
+ RR(M,y,CW,118,10,'#1c2c66');T('Vignan PLC · Production report',M+18,y+24,10.5,'#cfd5ee',true);
+ T(mName.slice(0,40),M+18,y+54,24,'#ffffff',true);
+ T([MODEL,D.sn?'Serial '+D.sn:'',D.mould?'Mould '+D.mould:'',idTxt?'ID '+idTxt:''].filter(x=>x).join('  ·  '),M+18,y+76,10,'#dfe3f3');
+ T(D.n+' shifts: '+SI.map(s=>SH[s]+' '+SHT[s]).join(' · ')+'   ·   30 days up to '+dstr(end)+' '+end.getFullYear(),M+18,y+94,10,'#dfe3f3');
+ T('Made '+new Date().toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}),M+CW-18,y+24,8.5,'#cfd5ee',false,'r');
+ y+=134;y=wrapT($('headline').textContent,M,y+12,CW,15,'#141a33',true,19)+4;
+ // summary
+ const sg=[['Shots, 30 days',fmt(total),fmt(total/Math.max(1,work))+' per working day'],['Capacity used',capPct+' %','of its own best rate'],['This week',trTxt,'vs the 3 weeks before',tr>=0?'#1f7a4d':'#b3261e'],['Shift '+CUR+' now',fmt(nt),nowPct+' % of benchmark']];
+ const bw4=(CW-3*8)/4;sg.forEach((k,i)=>{const x=M+i*(bw4+8);RR(x,y,bw4,66,8,'#ffffff','#d9d4c3');T(k[0],x+10,y+16,8.5,'#4f5674',true);T(k[1],x+10,y+40,17,k[3]||'#141a33',true);T(k[2],x+10,y+56,8,'#4f5674')});y+=82;
+ // key figures
+ H2('All key figures');const ks=[...document.querySelectorAll('#kpis .k')];const bw3=(CW-2*8)/3;
+ ks.forEach((k,i)=>{const x=M+(i%3)*(bw3+8),yy=y+Math.floor(i/3)*58;const hl=k.classList.contains('hl');RR(x,yy,bw3,50,7,hl?'#1c2c66':'#ffffff',hl?null:'#d9d4c3');
+  T(txt('small',k),x+10,yy+14,8.5,hl?'#cfd5ee':'#4f5674',true);T(txt('b',k),x+10,yy+33,14,hl?'#ffffff':'#141a33',true);T(fit(txt('span',k),7.5,false,bw3-20),x+10,yy+45,7.5,hl?'#cfd5ee':'#4f5674')});
+ y+=Math.ceil(ks.length/3)*58+8;
+ // parts lost
+ H2("Parts lost against this machine's own best",'Benchmark = the best rate the machine held for 3 hours in a row this month.');need(80);
+ T($('lostN').textContent,M,y+18,18,'#141a33',true);y+=28;let x0=M;parts.forEach(([l,v,c])=>{const w=lostAll>0?v/lostAll*CW:0;R(x0,y,w,14,c);x0+=w});y+=24;
+ parts.forEach(([l,v,c],i)=>{const x=M+i*CW/2;R(x,y-7,8,8,c);T(`${l}: ${fmt(v)} (${lostAll?Math.round(v/lostAll*100):0} %)`,x+12,y,9,'#4f5674')});y+=16;
+ T('Value per shot Rs '+($('price').value||0)+':  '+$('lostRs').textContent,M,y+4,9.5,'#141a33',true);y+=20;
+ // every shift heatmap
+ H2('Every shift of the month','Colour = output as % of benchmark. Grey = machine stopped the whole shift.');
+ const cw=(CW-28)/DAYS;need(D.n*16+30);days.forEach((d,i)=>{if(i%5==0||i==DAYS-1)T(String(d.getDate()),M+28+i*cw+cw/2,y+8,7.5,'#4f5674',false,'c')});y+=12;
+ for(let s=0;s<D.n;s++){T(SH[s],M+4,y+11,9,'#4f5674',true);D.days.forEach((d,i)=>R(M+28+i*cw+.6,y,cw-1.2,14,d.sh[s]?col(d.sh[s]/per8):'#e7e2d2'));y+=16}
+ const scale=()=>{T('0 %',M,y+9,8,'#4f5674');[0,.45,.7,.85,1].forEach((p,i)=>R(M+22+i*18,y+2,18,8,col(p)));T('100 %',M+116,y+9,8,'#4f5674');y+=20};scale();
+ // every hour heatmap
+ if(D.lv){H2('Every hour of the month','One square per hour, days left to right, shift A at the top. Colour = output as % of benchmark. Grey = no shots that hour.',24*7+40);
+  need(24*7+D.n*3+50);for(let r=0;r<24;r++){if(r>0&&r%LH==0)y+=3;if(r%LH==0)T(SH[r/LH]+' '+HH(D.ss+r),M,y+5.5,6.5,'#4f5674',true);else if(r%2==0)T(HH(D.ss+r),M+8,y+5.5,6,'#4f5674');
+   for(let i=0;i<DAYS;i++){const v=D.lv[i*24+r];R(M+28+i*cw+.5,y,cw-1,6,v?col(v/15):'#e7e2d2')}y+=7}y+=4;scale();
+  y=wrapT($('hourNote').textContent,M,y+4,CW,9,'#4f5674',false,12)+4}
+ // shifts compared
+ H2('Shifts compared','Average shots per shift, and how much each shift loses in its first hour.');const hw=(CW-20)/2;need((D.n+1)*20+60);
+ T('Average output',M,y+10,10.5,'#141a33',true);T('First-hour loss',M+hw+20,y+10,10.5,'#141a33',true);y+=18;let ya=y,yb=y;
+ SI.forEach(s=>{barRow('Shift '+SH[s],shAvg[s],per8,s==worstSh?'#79443c':'#1c2c66',fmt(shAvg[s]),M,hw,ya);ya+=19});barRow('Benchmark',per8,per8,'#d8b265',fmt(per8),M,hw,ya);ya+=19;
+ SI.forEach(s=>{barRow('Shift '+SH[s],sl[s],.5,'#c97b3a',Math.round(sl[s]*100)+' %',M+hw+20,hw,yb);yb+=19});
+ ya=wrapT($('consist').textContent,M,ya+8,hw,8.5,'#4f5674',false,11);yb=wrapT($('startNote').textContent,M+hw+20,yb+8,hw,8.5,'#4f5674',false,11);y=Math.max(ya,yb)+6;
+ // daily output
+ H2($('trendH').textContent,'Bars = shots per day. Line = 7-day average.',140);need(140);{const H=130,pad=30,bw=(CW-pad)/DAYS,mx=Math.max(1,...dayTot)*1.1;
+  dayTot.forEach((v,i)=>{const h=v/mx*(H-24);R(M+pad+i*bw+1,y+H-16-h,bw-2,h,i==bestDay?'#d8b265':'#8ea0d8')});
+  const pts=[];dayTot.forEach((v,i)=>{if(i>=6){const a=dayTot.slice(i-6,i+1).reduce((p,q)=>p+q,0)/7;pts.push([M+pad+i*bw+bw/2,y+H-16-a/mx*(H-24)])}});if(pts.length>1)L(pts,'#79443c',2);
+  [0,.5,1].forEach(f=>T(fmt(mx/1.1*f/1000)+'k',M,y+H-16-f*(H-24)/1.1+3,7.5,'#4f5674'));[0,10,20,29].forEach(i=>T(dstr(days[i]),M+pad+i*bw,y+H-3,7.5,'#4f5674'));y+=H+10}
+ // weekdays and energy
+ H2('Weekdays and energy','',150);need(150);{let ya=y,yb=y;T('Average shots by weekday',M,ya+10,10.5,'#141a33',true);ya+=18;const mn=Math.min(...dw.map(x=>x[1]));
+  dw.forEach(([l,v])=>{barRow(l,v,dmx,v==mn?'#79443c':'#1c2c66',fmt(v),M,hw,ya);ya+=19});
+  T('Energy',M+hw+20,yb+10,10.5,'#141a33',true);yb+=18;if(kwh){T(fmt(kwh)+' kWh',M+hw+20,yb+18,18,'#141a33',true);yb+=28;T((kwh/total*1000).toFixed(1)+' kWh per 1,000 shots this month',M+hw+20,yb+8,9,'#4f5674');yb+=18;
+   barRow('Best day',eb,ew,'#1f7a4d',eb.toFixed(1),M+hw+20,hw,yb);yb+=19;barRow('Worst day',ew,ew,'#b3261e',ew.toFixed(1),M+hw+20,hw,yb);yb+=19;yb=wrapT('kWh per 1,000 shots. Worst days are usually the ones with long idle heating.',M+hw+20,yb+8,hw,8.5,'#4f5674',false,11)}
+  else yb=wrapT('No energy meter readings in this report: the controller has no energy meter connected.',M+hw+20,yb+8,hw,9,'#4f5674',false,12);y=Math.max(ya,yb)+8}
+ // this shift
+ H2($('sH').textContent,'Dashed line = benchmark rate.',150);need(100);const sk=[...document.querySelectorAll('#skpis .k')];
+ sk.forEach((k,i)=>{const x=M+(i%3)*(bw3+8),yy=y+Math.floor(i/3)*54;const hl=k.classList.contains('hl');RR(x,yy,bw3,48,7,hl?'#1c2c66':'#ffffff',hl?null:'#d9d4c3');
+  T(txt('small',k),x+10,yy+13,8,hl?'#cfd5ee':'#4f5674',true);T(fit(txt('b',k),13,true,bw3-20),x+10,yy+31,13,hl?'#ffffff':'#141a33',true);T(fit(txt('span',k),7.5,false,bw3-20),x+10,yy+43,7.5,hl?'#cfd5ee':'#4f5674')});y+=Math.ceil(sk.length/3)*54+6;
+ {const H=150,bw=(CW-30)/LH,mx=Math.max(D.bench*1.15,...now,1);now.forEach((v,i)=>{const h=v/mx*(H-34);R(M+30+i*bw+3,y+H-18-h,bw-6,h,v<D.bench*.7?'#c97b3a':'#1c2c66');T(String(v),M+30+i*bw+bw/2,y+H-21-h,7.5,'#141a33',false,'c');T(HH(D.ss+LH*Math.min(D.n-1,D.cur)+i)+':00',M+30+i*bw+bw/2,y+H-5,7,'#4f5674',false,'c')});
+  const by=y+H-18-D.bench/mx*(H-34);L([[M+30,by],[M+CW,by]],'#d8b265',1.5,true);T(String(D.bench),M,by+3,7.5,'#4f5674');y+=H+6}
+ y=wrapT($('sNote').textContent,M,y+4,CW,9,'#4f5674',false,12);
+ pages.push(o);
+ // footers, then the file
+ const n=pages.length;const objs=[];const add=t=>{objs.push(t);return objs.length};
+ add('<< /Type /Catalog /Pages 2 0 R >>');add('');add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+ const kids=[];pages.forEach((c,i)=>{o='';T('Vignan PLC · '+MODEL+' production report',M,PH-18,7.5,'#4f5674');T('Page '+(i+1)+' of '+n,PW-M,PH-18,7.5,'#4f5674',false,'r');c+=o;
+  const ci=add(`<< /Length ${c.length} >>\nstream\n${c}endstream`);kids.push(add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${ci} 0 R >>`))});
+ objs[1]=`<< /Type /Pages /Kids [${kids.map(k=>k+' 0 R').join(' ')}] /Count ${n} >>`;
+ const ti=add(`<< /Title (${enc(mName+' production report').replace(/[\\()]/g,'\\$&')}) /Producer (Vignan PLC viewer) >>`);
+ let f='%PDF-1.4\n%\xe2\xe3\xcf\xd3\n';const off=[];objs.forEach((t,i)=>{off.push(f.length);f+=`${i+1} 0 obj\n${t}\nendobj\n`});
+ const xr=f.length;f+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+off.map(v=>String(v).padStart(10,'0')+' 00000 n \n').join('');
+ f+=`trailer\n<< /Size ${objs.length+1} /Root 1 0 R /Info ${ti} 0 R >>\nstartxref\n${xr}\n%%EOF\n`;
+ const u=new Uint8Array(f.length);for(let i=0;i<f.length;i++)u[i]=f.charCodeAt(i)&255;return new Blob([u],{type:'application/pdf'})}
+const savePDF=b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=pdfName();document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+// WhatsApp: the PDF file itself through the phone's share sheet (pick WhatsApp there); no link, no report data in the message
+$('waBtn').addEventListener('click',async()=>{let b;try{b=reportPDF()}catch(e){toast('Could not make the PDF');return}const f=new File([b],pdfName(),{type:'application/pdf'});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:mName+' · production report'});dlg.close()}catch(e){if(e.name!='AbortError')toast('Sharing did not work - try again')}return}
+ savePDF(b);dlg.close();toast('PDF saved - attach it in WhatsApp')});
+$('pdfBtn').addEventListener('click',()=>{try{savePDF(reportPDF());dlg.close();toast('PDF saved')}catch(e){dlg.close();setTimeout(()=>window.print(),150)}});
 let openState=[];addEventListener('beforeprint',()=>{const f=[...document.querySelectorAll('details.fold')];openState=f.map(x=>x.open);f.forEach(x=>{if(!x.hidden)x.open=true})});
 addEventListener('afterprint',()=>{document.querySelectorAll('details.fold').forEach((x,i)=>x.open=!!openState[i])});
 function cardPNG(){const W=1080,H=1080,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');const F=(w,z)=>`${w} ${z}px Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif`;
