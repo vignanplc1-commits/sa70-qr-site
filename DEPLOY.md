@@ -57,15 +57,15 @@ Remove any old A, AAAA or CNAME records for the same names first. Then click **V
 
 ## Updating later
 
-Edit the files in GitHub, or upload new ones. Render redeploys within about a minute, and the machines need no change. To support a new model, add its code to the `MODEL` list in `viewer.html`: 50 = SA50, 70 = SA70, 200 = TouchPEL 2-platen.
+Edit the files in GitHub, or upload new ones. Render redeploys within about a minute, and the machines need no change. To support a new model, add its code to the `MODEL` list in `viewer.html`: 50 = SA50, 70 = SA70, 200 = 2-Platen.
 
 ## What the viewer does
 
 - **Summary card on top:** shots in 30 days, capacity used, this week's trend and the current shift. Every other section is folded under a tap-to-open heading.
 - **Share report:**
-  - send on WhatsApp (summary text plus the full link)
+  - send on WhatsApp: the report as a PDF file through the phone's share sheet (pick WhatsApp there); no link or report data goes in the message. Where a browser can't share files (most computers) the PDF is saved instead, to attach by hand
   - share the summary as a 1080 × 1080 image (phone share sheet, or a download where sharing isn't supported)
-  - save as PDF, through the phone's print function with every section unfolded
+  - save as PDF: the same PDF file (A4, made on the phone; the print function is the fallback)
   - share or copy the link
 - **History on this phone:**
   - every scanned report is saved in the browser (localStorage key `vignanplc.history.v2`), one entry per machine: model + CPU ID, or model + serial for links older than version 4
@@ -89,7 +89,7 @@ Edit the files in GitHub, or upload new ones. Render redeploys within about a mi
 
 | Bytes | Content |
 |---|---|
-| 13 | Header: version 5, model (u16: 50 SA50, 70 SA70, 200 TouchPEL), serial number digits (u16), production day (yy, mm, dd), current shift (0 = A), benchmark shots per hour (u16), n, shift A start hour |
+| 13 | Header: version 5, model (u16: 50 SA50, 70 SA70, 200 2-Platen), serial number digits (u16), production day (yy, mm, dd), current shift (0 = A), benchmark shots per hour (u16), n, shift A start hour |
 | 30 × (3n + 2) | For each day: shots per shift (n × u16), productive hours per shift (n × byte), kWh (u16) |
 | 4n | For each shift: first-hour average (u16) and average of hours 2, 3 and 5 (u16), counted on days with shots in hour 3 |
 | 4 | Best hour: shots (u16), day (0–29), hour (0–23 from shift A) |
